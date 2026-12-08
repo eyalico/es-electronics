@@ -512,7 +512,7 @@ export default function Home() {
             </div>
             <form className="checkout-form" onSubmit={submitCheckout} noValidate>
               <h3>פרטי משלם ומשלוח</h3>
-              <div className="checkout-google-note"><span>✓</span><span>אפשר להמשיך כאורח או להתחבר עם Google לשמירת הפרטים.</span></div>
+              <div className="checkout-google-note"><span>✓</span>{authUser ? <span>אתם מחוברים עם Google בכתובת <bdi dir="ltr">{authUser.email}</bdi>. הזמנה עם כתובת זו תופיע באזור האישי שלכם.</span> : <span>אתם ממשיכים כאורחים. אפשר גם להתחבר עם Google כדי לצפות בהזמנות באזור האישי.</span>}</div>
               <div className="form-field"><label htmlFor="checkout-name">שם מלא</label><input id="checkout-name" required minLength={2} value={checkout.name} onChange={(event) => updateCheckout("name", event.target.value)} /></div>
               <div className="checkout-two-col"><div className="form-field"><label htmlFor="checkout-email">אימייל לקבלת חשבונית</label><input id="checkout-email" type="email" required value={checkout.email} onChange={(event) => updateCheckout("email", event.target.value)} /></div><div className="form-field"><label htmlFor="checkout-phone">טלפון</label><input id="checkout-phone" type="tel" required value={checkout.phone} onChange={(event) => updateCheckout("phone", event.target.value)} /></div></div>
               <div className="form-field"><label htmlFor="checkout-address">כתובת</label><input id="checkout-address" required value={checkout.address} onChange={(event) => updateCheckout("address", event.target.value)} /></div>
