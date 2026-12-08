@@ -389,7 +389,7 @@ export default function Home() {
           <span><strong>ES Electronics</strong><small>פתרונות אלקטרוניקה</small></span>
         </a>
         <nav aria-label="ניווט ראשי">
-            <a href="#audiences">למי אנחנו</a>
+            <a href="#audiences">מי אנחנו</a>
             <a href="#catalog">קטלוג</a>
           <button className="cart-button" type="button" onClick={openCheckout} aria-label={`פתיחת עגלת הקניות, ${cartCount} פריטים`}><span aria-hidden="true">🛒</span> עגלה {cartCount > 0 && <b>{cartCount}</b>}</button>
           <a className="account-link" href="/account">ההזמנות שלי</a>
