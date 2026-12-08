@@ -436,10 +436,6 @@ export default function Home() {
             <h2>מוצרים שנבחרו לבית אמיתי</h2>
             <p>מגוון מוצרי חשמל ואלקטרוניקה, עם מחירים ברורים ותיאור קצר שיעזור לכם להתחיל לבחור.</p>
           </div>
-          <div className="catalog-meta" aria-live="polite">
-            <strong>{productsStatus === "ready" ? products.length : "—"}</strong>
-            <span>מוצרים בקטלוג</span>
-          </div>
         </div>
 
         {productsStatus === "loading" && <div className="catalog-state" role="status">טוענים את הקטלוג…</div>}
