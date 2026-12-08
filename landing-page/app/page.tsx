@@ -190,8 +190,8 @@ export default function Home() {
       .then((result: { authenticated?: boolean; user?: { name: string; email: string } }) => {
         if (cancelled || !result.authenticated || !result.user) return;
         setAuthUser(result.user);
-        setCheckout((current) => ({ ...current, name: current.name || result.user!.name, email: current.email || result.user!.email }));
-        setForm((current) => ({ ...current, Name: current.Name || result.user!.name, Email: current.Email || result.user!.email }));
+        setCheckout((current) => ({ ...current, email: current.email || result.user!.email }));
+        setForm((current) => ({ ...current, Email: current.Email || result.user!.email }));
       })
       .catch(() => {});
     return () => { cancelled = true; };
