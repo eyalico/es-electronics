@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.log
+scripts/unsplash-results.json
+scripts/image-updates.json

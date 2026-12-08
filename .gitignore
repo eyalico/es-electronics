@@ -1,0 +1,30 @@
+# Secrets
+.env*
+!.env.example
+*.pem
+*.key
+
+# n8n databases (contain credentials and execution data)
+*.sqlite
+*.sqlite-*
+*.db
+
+# Logs and runtime output
+*.log
+*.err
+.runtime/
+.review_render/
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Local / OS files
+~$*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
