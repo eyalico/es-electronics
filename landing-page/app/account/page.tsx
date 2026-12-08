@@ -1,39 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
-
-type ErpRecord = { id?: string; fields?: Record<string, unknown> };
-
-async function signedInEmail(): Promise<string | null> {
-  const secret = process.env.GOOGLE_SESSION_SECRET;
-  const raw = (await cookies()).get("google_session")?.value;
-  if (!secret || !raw) return null;
-  const [payload, signature, extra] = raw.split(".");
-  if (!payload || !signature || extra) return null;
-  const expected = createHmac("sha256", secret).update(payload).digest();
-  let received: Buffer;
-  try { received = Buffer.from(signature, "base64url"); } catch { return null; }
-  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
-  try {
-    const profile = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: unknown; email?: unknown };
-    if (typeof profile.sub !== "string" || typeof profile.email !== "string") return null;
-    const email = profile.email.trim().toLowerCase();
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
-  } catch { return null; }
-}
-
-async function listRecords(table: string): Promise<ErpRecord[]> {
-  const endpoint = process.env.ERP_API_URL;
-  if (!endpoint) throw new Error("שירות הנתונים אינו מוגדר");
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "list", table }),
-    cache: "no-store",
-  });
-  const body = await response.json() as { success?: boolean; data?: unknown };
-  if (!response.ok || !body.success || !Array.isArray(body.data)) throw new Error("שירות הנתונים אינו זמין");
-  return body.data as ErpRecord[];
-}
+import { listRecords, signedInEmail, type ErpRecord } from "./data";
 
 const amount = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS" });
 
@@ -67,7 +32,7 @@ export default async function AccountPage() {
         const invoice = invoicesByNumber.get(`INV-${orderId}`);
         const invoiceFields = invoice?.fields ?? {};
         const pdfUrl = String(invoiceFields.PdfUrl ?? "");
-        const hasPdf = invoiceFields.Status === "Generated" && /^https:\/\//i.test(pdfUrl);
+        const hasPdf = invoiceFields.Status === "Generated" && /^https:\/\/drive\.google\.com\//i.test(pdfUrl);
         const invoiceStatus = invoiceFields.Status === "Generated" ? "הופקה" : invoiceFields.PaymentStatus === "Pending" ? "ממתינה לתשלום" : invoiceFields.Status === "Ready" ? "בהפקה" : "ממתינה להפקה";
         const date = String(fields.OrderDate ?? "");
         let items: Array<{ ProductName?: string; Quantity?: number }> = [];
@@ -76,7 +41,7 @@ export default async function AccountPage() {
           <div className="account-order-top"><div><span className="account-order-label">הזמנה</span><h2 dir="ltr">{orderId}</h2></div><strong>{amount.format(Number(fields.Total ?? 0))}</strong></div>
           <p className="account-order-meta">{date ? new Date(`${date}T00:00:00`).toLocaleDateString("he-IL") : "תאריך לא זמין"} · סטטוס: {String(fields.Status ?? "לא זמין")}</p>
           {items.length > 0 && <ul className="account-items">{items.map((item, index) => <li key={index}>{String(item.ProductName ?? "מוצר")} × {Number(item.Quantity ?? 1)}</li>)}</ul>}
-          <div className="account-invoice"><div><span className="account-order-label">חשבונית</span><p>{invoice ? `${String(invoiceFields.InvoiceNumber ?? "")} · ${invoiceStatus}` : "ממתינה להפקה"}</p></div>{hasPdf && <a href={pdfUrl} target="_blank" rel="noopener noreferrer">פתיחת PDF ←</a>}</div>
+          <div className="account-invoice"><div><span className="account-order-label">חשבונית</span><p>{invoice ? `${String(invoiceFields.InvoiceNumber ?? "")} · ${invoiceStatus}` : "ממתינה להפקה"}</p></div>{hasPdf && <a href={`/api/invoices/pdf?number=${encodeURIComponent(String(invoiceFields.InvoiceNumber ?? ""))}`} target="_blank" rel="noopener noreferrer">פתיחת PDF ←</a>}</div>
         </article>;
       })}
     </section>}
