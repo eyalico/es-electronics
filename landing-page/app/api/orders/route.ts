@@ -154,6 +154,7 @@ export async function POST(request: Request) {
       invoiceRecord = await callErp("create", "Invoices", {
         InvoiceNumber: invoiceNumber,
         CustomerId: customerId,
+        PayerName: name,
         Amount: amount,
         VatAmount: Math.round((total - amount) * 100) / 100,
         Total: total,
