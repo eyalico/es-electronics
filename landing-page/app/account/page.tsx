@@ -29,7 +29,8 @@ export default async function AccountPage() {
       {ownOrders.map((order) => {
         const fields = order.fields ?? {};
         const orderId = String(fields.OrderId ?? "");
-        const invoice = invoicesByNumber.get(`INV-${orderId}`);
+        // Older orders: INV-WEB-<full id>. Newer orders: INV-<8 characters>.
+        const invoice = invoicesByNumber.get(`INV-${orderId}`) ?? invoicesByNumber.get(`INV-${orderId.replace(/^WEB-/, "")}`);
         const invoiceFields = invoice?.fields ?? {};
         const pdfUrl = String(invoiceFields.PdfUrl ?? "");
         const hasPdf = invoiceFields.Status === "Generated" && /^https:\/\/drive\.google\.com\//i.test(pdfUrl);

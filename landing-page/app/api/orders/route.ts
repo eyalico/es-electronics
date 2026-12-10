@@ -81,8 +81,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "ההזמנה חייבת להכיל עד 10 מוצרים שונים עם כמות ומחיר תקינים." }, { status: 400 });
     }
 
-    const orderId = `WEB-${checkoutId}`;
-    const invoiceNumber = `INV-${orderId}`;
+    // Short, readable numbers; the same checkoutId (a retry) always gives the same ones.
+    const shortId = checkoutId.slice(0, 8).toUpperCase();
+    const orderId = `WEB-${shortId}`;
+    const invoiceNumber = `INV-${shortId}`;
     const orders = await listRecords("Orders");
     let orderRecord = orders.find((record) => record.fields?.OrderId === orderId);
     if (orderRecord) {
