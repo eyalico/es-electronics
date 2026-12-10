@@ -122,7 +122,7 @@ export async function POST(request: Request) {
       const customers = await listRecords("Customers");
       let customerRecord = customers.find((record) => String(record.fields?.Email ?? "").toLowerCase() === email);
       if (!customerRecord?.fields?.CustomerId) {
-        customerRecord = await callErp("create", "Customers", { CustomerId: `CUST-${orderId}`, Name: name, Email: email, Phone: phone, Address: `${address}, ${city}`, Status: "Active" }) as ErpRecord;
+        customerRecord = await callErp("create", "Customers", { CustomerId: `CUST-${shortId}`, Name: name, Email: email, Phone: phone, Address: `${address}, ${city}`, Status: "Active" }) as ErpRecord;
       }
       customerId = String(customerRecord.fields?.CustomerId ?? "");
     }
