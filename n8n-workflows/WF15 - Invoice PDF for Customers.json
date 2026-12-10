@@ -1,0 +1,144 @@
+{
+  "id": "wf15InvoicePdf01",
+  "name": "WF15 - Invoice PDF for Customers",
+  "nodes": [
+    {
+      "id": "b6545a05-6d26-48de-b040-676554a5394b",
+      "position": [
+        0,
+        0
+      ],
+      "name": "Invoice PDF Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-<secret>",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "08225464-140a-44fe-980b-b5349f7a6fd7",
+      "position": [
+        240,
+        0
+      ],
+      "name": "Validate File Id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const id = String($json.body?.fileId ?? '');\nif (!/^[A-Za-z0-9_-]{20,80}$/.test(id)) throw new Error('Invalid file id');\nreturn { json: { fileId: id } };"
+      }
+    },
+    {
+      "id": "08564c90-2482-45b7-8c0f-c35446995025",
+      "position": [
+        480,
+        0
+      ],
+      "name": "Download Invoice from Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.fileId }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "1WzECTGdF64sG4lj",
+          "name": "Google Drive ERP - <email>"
+        }
+      }
+    },
+    {
+      "id": "f51e00cb-6cd1-4b23-83f8-6897853b457e",
+      "position": [
+        720,
+        0
+      ],
+      "name": "Allow Invoices Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Only invoice PDFs from this project may leave Drive.\nconst b = $input.item.binary?.data;\nif (!b || b.mimeType !== 'application/pdf' || !/^invoice-INV-/i.test(b.fileName || '')) throw new Error('Not an invoice PDF');\nreturn $input.item;"
+      }
+    },
+    {
+      "id": "230414e4-52b3-4efa-9cb4-0ecfcaeb4503",
+      "position": [
+        960,
+        0
+      ],
+      "name": "Return PDF",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "binary",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Invoice PDF Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate File Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate File Id": {
+      "main": [
+        [
+          {
+            "node": "Download Invoice from Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Invoice from Drive": {
+      "main": [
+        [
+          {
+            "node": "Allow Invoices Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allow Invoices Only": {
+      "main": [
+        [
+          {
+            "node": "Return PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  },
+  "active": true
+}

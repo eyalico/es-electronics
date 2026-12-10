@@ -1,0 +1,411 @@
+{
+  "id": "CVXDWKb2a5uiaCRe",
+  "name": "WF9 - Manager Authorization",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "8e54d014-42e6-402f-a32d-8b8aec96fd06",
+      "name": "Telegram Manager Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        240,
+        304
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "cPIHw3aCRlK03v5c",
+          "name": "Telegram Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const update = $input.first().json;\nconst message = update.message || {};\nconst from = message.from || {};\nconst username = String(from.username || '').replace(/^@/, '').trim().toLowerCase();\nconst chatId = String(message.chat?.id || '');\nconst text = String(message.text || '').trim().slice(0, 1000);\nconst AUTHORIZED_CHAT_ID = '<telegram-chat-id>';\nreturn [{ json: { username, chatId, text, isAuthorized: chatId === AUTHORIZED_CHAT_ID } }];"
+      },
+      "id": "d8c75fe8-f80a-4388-ac79-8c8d288c84ec",
+      "name": "Normalize Manager Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.isAuthorized }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "id": "2bc43c11-342f-419f-862d-7918a5afdc63"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3111f2de-2c28-4d85-8bd4-21fa7377221c",
+      "name": "Is Authorized Manager?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalize Manager Message').item.json.chatId }}",
+        "text": "={{ $('Code in JavaScript').item.json.answer }}",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📊 דוחות ונתונים",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "🧾 חשבוניות וקבלות",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📦 הזמנות",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "👥 לקוחות ולידים",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ אישורים ממתינים",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "🛠️ משימות",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔎 חיפוש ב-ERP",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "⚙️ הגדרות",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "one_time_keyboard": false
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "10250d2b-57ed-4ac8-9bee-918e257875e0",
+      "name": "Send Authorization Success",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        208
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "cPIHw3aCRlK03v5c",
+          "name": "Telegram Manager"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "אין הרשאה להשתמש בבוט המנהל.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "60d35c8b-d30f-4e98-8e87-a1ae0d9b2b20",
+      "name": "Send Authorization Denied",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "cPIHw3aCRlK03v5c",
+          "name": "Telegram Manager"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### קבלת הודעת מנהל\nמפעיל את WF9 כאשר מתקבלת הודעה בבוט Telegram של המנהל.",
+        "height": 200,
+        "width": 300,
+        "color": 5
+      },
+      "id": "b05d0dfc-f645-4e8d-bba4-b9b2f8891332",
+      "name": "Sticky Note 8b10f7e1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### חילוץ זהות\nמחלץ username, Chat ID וטקסט; ההרשאה נבדקת לפי Chat ID מורשה.",
+        "height": 200,
+        "width": 300,
+        "color": 5
+      },
+      "id": "4771f9f7-afed-4348-af60-5fe8a96cf480",
+      "name": "Sticky Note 0e2206e9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### בדיקת הרשאה\nמאפשר המשך רק ל-Chat ID המורשה <telegram-chat-id>; כל משתמש אחר נדחה.",
+        "height": 200,
+        "width": 300,
+        "color": 5
+      },
+      "id": "d34fb362-c1a4-467e-84d6-a28c7f33eb59",
+      "name": "Sticky Note e4f6ef64",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### אישור מנהל\nשולח הודעת אישור למשתמש המורשה.",
+        "height": 200,
+        "width": 300,
+        "color": 5
+      },
+      "id": "a7a58f9b-efb6-4b08-9ee4-d83193ec3da4",
+      "name": "Sticky Note 384b970f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### דחיית גישה\nשולח הודעת דחייה למשתמש שאינו מורשה.",
+        "height": 200,
+        "width": 300,
+        "color": 5
+      },
+      "id": "15f3466a-112e-4d99-ae2f-9089f7693946",
+      "name": "Sticky Note 6df20f27",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 4,
+              "batchInterval": 1000
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        816,
+        96
+      ],
+      "id": "5a9936ca-7c75-45a6-9485-6e1ae22c5b49",
+      "name": "Get ERP Data",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan ERP Query').all().map((i) => i.json);\nconst { intent, term, text } = plan[0];\nconst results = $input.all().map((i) => i.json);\nconst chatId = $('Normalize Manager Message').first().json.chatId;\nconst data = {};\nlet failed = results.length !== plan.length;\nplan.forEach((p, i) => {\n  const r = results[i] || {};\n  if (!Array.isArray(r.records)) failed = true;\n  data[p.table] = (r.records || []).map((x) => ({ ...x.fields, _created: x.createdTime }));\n});\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst money = (n) => Number(n || 0).toLocaleString('he-IL', { maximumFractionDigits: 2 }) + ' ש״ח';\nconst day = (v) => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }) : ''; };\nconst sum = (rows) => rows.reduce((s, r) => s + Number(r.Total || 0), 0);\nconst HE = { New: 'חדש', Ready: 'מוכן לפנייה', Contacted: 'נשלח מייל', Replied: 'השיב', Duplicate: 'כפול', 'Missing Data': 'חסרים פרטים', Qualified: 'מתאים', Closed: 'סגור', Paid: 'שולם', Pending: 'ממתין לתשלום', Failed: 'נכשל', Refunded: 'זוכה', 'Stock Deducted': 'המלאי עודכן', Open: 'פתוחה', 'In Progress': 'בטיפול', Done: 'הושלמה', 'Connection Verified': 'חיבור אומת', Generated: 'הופקה', Active: 'פעיל' };\nconst he = (s) => esc(HE[s] || s || 'ללא סטטוס');\nconst newest = (rows, f) => [...rows].sort((a, b) => new Date(b[f] || b._created) - new Date(a[f] || a._created));\nconst groups = (rows) => { const g = {}; rows.forEach((r) => { const k = r.Status || ''; g[k] = (g[k] || 0) + 1; }); return Object.entries(g).map(([k, n]) => '• ' + he(k) + ': ' + n); };\nconst list = (rows, fn, max = 8) => rows.slice(0, max).map((r) => '• ' + fn(r)).concat(rows.length > max ? ['ועוד ' + (rows.length - max) + '…'] : []);\nconst shortId = (v) => esc(v).replace(/([0-9a-f]{8})-[0-9a-f-]{27}$/, '$1');\nconst dash = (...parts) => parts.filter(Boolean).join(' – ');\nconst I = data.Invoices || [], L = data.Leads || [], P = data.Products || [], T = data.Tasks || [], C = data.Customers || [], O = data.Orders || [], R = data.Receipts || [];\nconst paid = I.filter((r) => r.PaymentStatus === 'Paid'), pending = I.filter((r) => r.PaymentStatus === 'Pending');\nconst open = T.filter((r) => r.Status !== 'Done');\nconst out = P.filter((r) => typeof r.StockQuantity === 'number' ? r.StockQuantity <= 0 : !r.InStock);\nconst low = P.filter((r) => !out.includes(r) && Number(r.StockQuantity) <= 4);\nconst invLine = (r) => dash(shortId(r.InvoiceNumber), money(r.Total), he(r.PaymentStatus));\nconst leadLine = (r) => dash(esc(r.Name), esc(r.InterestedProduct), he(r.Status));\nconst custName = (id) => C.find((c) => c.CustomerId === id)?.Name || id;\nconst orderLine = (r) => dash(shortId(r.OrderId), esc(custName(r.CustomerId)), esc(r.ProductName) + (r.Quantity > 1 ? ' ×' + r.Quantity : ''), money(r.Total), day(r.OrderDate || r._created));\nconst helpLines = ['בחרו כפתור מהתפריט, או כתבו שאלה. לדוגמה:', '• אילו מוצרים אזלו מהמלאי?', '• כמה הכנסות יש?', '• חשבוניות שטרם שולמו', '• לידים חדשים', '• חפש ואחריו שם, מייל או מספר הזמנה'];\nconst A = {\n  help: () => ['<b>👋 בוט המנהלים של ES Electronics</b>', ...helpLines],\n  searchPrompt: () => ['<b>🔎 חיפוש ב-ERP</b>', 'כתבו מה לחפש: שם לקוח, מייל, מספר הזמנה, מספר חשבונית או מוצר.', 'לדוגמה: חפש Oven'],\n  settings: () => ['<b>⚙️ הגדרות ומצב המערכת</b>', '• חיבור ל-Airtable: תקין', '• הרשאה: מנהל מורשה', '• מקור הנתונים: מתעדכן בזמן אמת'],\n  report: () => ['<b>📊 דוח מנהלים</b>', '• הכנסות ששולמו: ' + money(sum(paid)), '• חשבוניות: ' + I.length + ' (' + pending.length + ' ממתינות לתשלום)', '• הזמנות: ' + O.length + ' בסך ' + money(sum(O)), '• לקוחות: ' + C.length, '• לידים: ' + L.length, '• משימות פתוחות: ' + open.length, '• מוצרים שאזלו: ' + out.length + ' מתוך ' + P.length],\n  revenue: () => ['סך ההכנסות מחשבוניות ששולמו הוא <b>' + money(sum(paid)) + '</b> (' + paid.length + ' חשבוניות).'],\n  stock: () => ['<b>📦 מצב המלאי</b>', 'זמינים: ' + (P.length - out.length) + ' מתוך ' + P.length + ' מוצרים', '', '<b>אזלו מהמלאי (' + out.length + ')</b>', ...(out.length ? list(out, (r) => esc(r.Name), 20) : ['אין מוצרים שאזלו.']), '', '<b>מלאי נמוך, עד 4 יחידות (' + low.length + ')</b>', ...(low.length ? list(low, (r) => dash(esc(r.Name), r.StockQuantity + ' יח׳'), 10) : ['אין.'])],\n  tasks: () => ['<b>🛠️ משימות פתוחות: ' + open.length + '</b>', ...(open.length ? list(newest(open), (r) => dash(esc(r.Title), he(r.Status)), 10) : ['אין משימות פתוחות.'])],\n  invoices: () => {\n    if (/טרם שולמ|לא שולמ|ממתינ/.test(text)) return ['<b>🧾 חשבוניות שטרם שולמו: ' + pending.length + '</b>', ...list(newest(pending, 'Created'), invLine, 10)];\n    if (/שולמ/.test(text)) return ['<b>🧾 חשבוניות ששולמו: ' + paid.length + '</b>', 'סך הכול: ' + money(sum(paid)), ...list(newest(paid, 'Created'), invLine, 10)];\n    return ['<b>🧾 חשבוניות וקבלות</b>', '• חשבוניות: ' + I.length + ' בסך ' + money(sum(I)), '• שולמו: ' + paid.length, '• ממתינות לתשלום: ' + pending.length, '• קבלות: ' + R.length, '', '<b>חשבוניות אחרונות</b>', ...list(newest(I, 'Created').slice(0, 5), invLine)];\n  },\n  approvals: () => {\n    const nl = L.filter((r) => ['New', 'Ready'].includes(r.Status));\n    if (!pending.length && !nl.length && !open.length) return ['<b>✅ ממתינים לטיפול</b>', 'אין פריטים שממתינים לטיפול.'];\n    return ['<b>✅ ממתינים לטיפול</b>', '', '<b>חשבוניות שטרם שולמו: ' + pending.length + '</b>', ...list(newest(pending, 'Created'), invLine, 5), '', '<b>לידים לטיפול: ' + nl.length + '</b>', ...list(newest(nl, 'Created'), leadLine, 5), '', '<b>משימות פתוחות: ' + open.length + '</b>', ...list(newest(open), (r) => esc(r.Title), 5)];\n  },\n  orders: () => ['<b>📦 הזמנות: ' + O.length + '</b>', 'סך הכול: ' + money(sum(O)), '', '<b>הזמנות אחרונות</b>', ...list(newest(O, 'OrderDate').slice(0, 5), orderLine)],\n  leads: () => {\n    if (/חדש/.test(text)) { const n = L.filter((r) => r.Status === 'New'); return ['<b>👥 לידים חדשים: ' + n.length + '</b>', ...list(newest(n, 'Created'), leadLine)]; }\n    return ['<b>👥 לידים: ' + L.length + '</b>', ...groups(L), '', '<b>לידים אחרונים</b>', ...list(newest(L, 'Created').slice(0, 5), leadLine)];\n  },\n  customers: () => ['<b>👥 לקוחות: ' + C.length + '</b>', ...list(newest(C, 'Created'), (r) => dash(esc(r.Name), esc(r.Email)), 10)],\n  people: () => [...A.customers(), '', ...A.leads()],\n  search: () => {\n    const q = term.toLowerCase();\n    const find = (rows, ...f) => rows.filter((r) => f.some((k) => String(r[k] ?? '').toLowerCase().includes(q)));\n    const c = find(C, 'Name', 'Email', 'Phone', 'CustomerId');\n    const ids = new Set(c.map((r) => r.CustomerId));\n    const of = (rows, ...f) => { const hit = new Set(find(rows, ...f)); return rows.filter((r) => hit.has(r) || ids.has(r.CustomerId)); };\n    const parts = [\n      ['לקוחות', c, (r) => dash(esc(r.Name), esc(r.Email), esc(r.CustomerId))],\n      ['לידים', find(L, 'Name', 'Email', 'Company', 'InterestedProduct'), leadLine],\n      ['הזמנות', of(O, 'OrderId', 'ProductName', 'CustomerId'), orderLine],\n      ['חשבוניות', of(I, 'InvoiceNumber', 'CustomerId'), invLine],\n      ['מוצרים', find(P, 'Name', 'Category'), (r) => dash(esc(r.Name), money(r.Price), out.includes(r) ? 'אזל' : 'במלאי: ' + r.StockQuantity)],\n    ].filter((p) => p[1].length);\n    if (!parts.length) return ['לא מצאתי תוצאות עבור \"' + esc(term) + '\".', '', ...helpLines];\n    return ['<b>🔎 תוצאות עבור \"' + esc(term) + '\"</b>', ...parts.flatMap(([n, rows, fn]) => ['', '<b>' + n + ' (' + rows.length + ')</b>', ...list(rows, fn, 5)])];\n  },\n};\nconst answer = failed ? 'לא הצלחתי לקרוא את הנתונים כרגע. נסו שוב בעוד דקה.' : A[intent]().join('\\n');\nreturn [{ json: { chatId, intent, answer } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        144
+      ],
+      "id": "d685c723-668a-40d0-8040-a24a5f0b5e3b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "id": "fe95a696-a1b7-4312-aa8a-c24879da35bc",
+      "name": "Plan ERP Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "jsCode": "const text = $('Normalize Manager Message').first().json.text;\nconst t = text.replace(/[^\\p{L}\\p{N}\\s\\/@.\\-_]/gu, ' ').replace(/\\s+/g, ' ').trim();\nconst has = (...words) => words.some((w) => t.includes(w));\nlet intent, term = '';\nconst searchMatch = t.match(/^(?:חפש|חפשי|חיפוש)(?:\\s+(.*))?$/);\nif (!t || /^\\/(start|help|menu)/.test(t) || ['תפריט', 'עזרה'].includes(t)) intent = 'help';\nelse if (searchMatch) {\n  term = (searchMatch[1] || '').trim();\n  intent = !term || /^ב-?\\s?ERP$/i.test(term) ? 'searchPrompt' : 'search';\n} else if (has('הגדרות')) intent = 'settings';\nelse if (has('דוח', 'נתונים', 'סיכום')) intent = 'report';\nelse if (has('הכנס')) intent = 'revenue';\nelse if (has('מלאי', 'אזל', 'מוצר', 'קטלוג')) intent = 'stock';\nelse if (has('משימ')) intent = 'tasks';\nelse if (has('חשבוני', 'קבלה', 'קבלות', 'שולמ')) intent = 'invoices';\nelse if (has('אישור', 'ממתינ')) intent = 'approvals';\nelse if (has('הזמנ')) intent = 'orders';\nelse if (has('לידים', 'ליד ') || t === 'ליד') intent = has('לקוח') ? 'people' : 'leads';\nelse if (has('לקוח')) intent = 'customers';\nelse { intent = 'search'; term = t; }\nconst IDS = { Invoices: 'tbl41qS5jNH1wu8vU', Leads: 'tblF9si7jJShWCGmC', Products: 'tbl7KRXIpx68wbr38', Tasks: 'tblbtAjZTgcFq79X9', Customers: 'tbldOpZPVjQbon4z7', Orders: 'tblhrXC8jLgGgQRPR', Receipts: 'tblRZHXFd9QY3j61Y' };\nconst NEED = {\n  help: ['Tasks'], searchPrompt: ['Tasks'], settings: ['Tasks'],\n  report: ['Invoices', 'Orders', 'Leads', 'Customers', 'Tasks', 'Products'],\n  revenue: ['Invoices'], stock: ['Products'], tasks: ['Tasks'],\n  invoices: ['Invoices', 'Receipts'], approvals: ['Invoices', 'Leads', 'Tasks'],\n  orders: ['Orders', 'Customers'], leads: ['Leads'], customers: ['Customers'], people: ['Customers', 'Leads'],\n  search: ['Customers', 'Leads', 'Orders', 'Invoices', 'Products'],\n};\nreturn NEED[intent].map((table) => ({ json: { intent, term, text: t, table, url: 'https://api.airtable.com/v0/appERXY5CyzTMHDCO/' + IDS[table] + '?pageSize=100' } }));\n"
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Manager Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Manager Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Manager Message": {
+      "main": [
+        [
+          {
+            "node": "Is Authorized Manager?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Authorized Manager?": {
+      "main": [
+        [
+          {
+            "node": "Plan ERP Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Authorization Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send Authorization Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan ERP Query": {
+      "main": [
+        [
+          {
+            "node": "Get ERP Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ERP Data": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "active": true
+}

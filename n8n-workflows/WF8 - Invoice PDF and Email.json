@@ -1,0 +1,568 @@
+{
+  "id": "k0yD4eRFkRxO7cDj",
+  "name": "WF8 - Invoice PDF and Email",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "{Status}='Ready'",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "InvoiceNumber",
+            "CustomerId",
+            "Amount",
+            "VatAmount",
+            "Total",
+            "Status",
+            "Created",
+            "PaymentStatus"
+          ]
+        }
+      },
+      "id": "64246ef2-ddd2-41a1-b4ab-29c11f6fabfd",
+      "name": "Find Ready Invoice",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        240
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// buildInvoiceHtml({ invoice, customer, order }) -> full HTML document (A4, RTL)\nfunction buildInvoiceHtml({ invoice, customer, order }) {\n  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n  const shortId = (v) => String(v ?? '').replace(/([0-9a-f]{8})-[0-9a-f-]{27}$/i, '$1').toUpperCase();\n  const money = (v) => '<bdi dir=\"ltr\">₪' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>';\n  const d = new Date(invoice.Created || Date.now());\n  const date = d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric' });\n  let notes = {};\n  try { notes = JSON.parse(order.Notes || '{}') || {}; } catch (e) { notes = {}; }\n  const total = Number(invoice.Total || 0);\n  const net = Number(invoice.Amount || 0);\n  const vat = Number(invoice.VatAmount ?? Math.round((total - net) * 100) / 100);\n  let items = (Array.isArray(notes.items) ? notes.items : []).map((i) => ({ name: i.ProductName, qty: Number(i.Quantity) || 1, price: Number(i.UnitPrice) || 0 }));\n  // Only list items when they add up to the invoice total; otherwise show one summary line.\n  if (!items.length || Math.abs(items.reduce((s, i) => s + i.qty * i.price, 0) - total) > 0.01) items = [{ name: 'רכישה באתר ES Electronics', qty: 1, price: total }];\n  const paid = invoice.PaymentStatus === 'Paid';\n  const method = notes.paymentMethod === 'Simulated Card'\n    ? 'כרטיס אשראי (הדגמה)' + (/^\\d{4}$/.test(notes.cardLast4 || '') ? ' <bdi dir=\"ltr\">•••• ' + notes.cardLast4 + '</bdi>' : '')\n    : notes.paymentMethod ? 'העברה בנקאית' : '—';\n  const dl = notes.delivery || {};\n  const address = [dl.address, dl.city, dl.postalCode].filter(Boolean).join(', ') || customer.Address || '';\n  const ltr = (v) => '<bdi dir=\"ltr\">' + esc(v) + '</bdi>';\n  const line = (v) => (v ? '<div>' + v + '</div>' : '');\n  const rows = items.map((i, n) => '<tr><td class=\"n\">' + (n + 1) + '</td><td class=\"name\"><bdi>' + esc(i.name) + '</bdi></td><td class=\"c\">' + i.qty + '</td><td class=\"m\">' + money(i.price) + '</td><td class=\"m b\">' + money(i.qty * i.price) + '</td></tr>').join('');\n  return `<!doctype html><html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>${esc(invoice.InvoiceNumber)}</title>\n<style>\n@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap');\n@page{size:A4;margin:0}\n*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}\nhtml,body{margin:0}\nbody{width:210mm;min-height:296mm;display:flex;flex-direction:column;font-family:Heebo,Arial,sans-serif;color:#10253f;background:#fff;font-size:10.5pt;line-height:1.5}\n.top{position:relative;overflow:hidden;background:linear-gradient(120deg,#10253f 0%,#0b55a2 75%,#1678d4 100%);color:#fff;padding:13mm 16mm 20mm;display:flex;justify-content:space-between;align-items:flex-start}\n.top:before,.top:after{content:\"\";position:absolute;border:9mm solid rgba(255,255,255,.06);border-radius:50%}\n.top:before{width:80mm;height:80mm;left:-26mm;top:-34mm}.top:after{width:46mm;height:46mm;left:44mm;bottom:-32mm}\n.brand{display:flex;gap:4.5mm;align-items:center;position:relative}\n.logo{width:16mm;height:16mm;border-radius:4.5mm;background:#fff;color:#0b55a2;font-weight:800;font-size:17pt;letter-spacing:-1px;display:grid;place-items:center}\n.brand b{display:block;text-align:right;font-size:17pt;font-weight:800;line-height:1.2}.brand span{font-size:9.5pt;opacity:.85}\n.doc{text-align:left;position:relative}.doc h1{margin:0;font-size:25pt;font-weight:800;line-height:1.1}.doc div{font-size:10.5pt;opacity:.9;margin-top:1.5mm}\n.meta{position:relative;margin:-11mm 16mm 0;background:#fff;border:1px solid #dbe7f2;border-radius:4mm;box-shadow:0 2mm 7mm rgba(16,37,63,.10);display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;align-items:center;gap:5mm;padding:5mm 7mm}\n.meta small,.lbl{display:block;color:#63758a;font-size:8.5pt}.meta b{font-weight:700;font-size:10.5pt;white-space:nowrap}\n.pill{display:inline-block;border-radius:99px;padding:1.6mm 5mm;font-weight:700;font-size:10.5pt}\n.ok{background:#e2f6ec;color:#147a4b}.wait{background:#fff1dc;color:#9a5a00}\nmain{padding:9mm 16mm 0;flex:1}\n.parties{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-bottom:8mm}\n.card{background:#f5f9fd;border-radius:4mm;padding:5mm 6mm}\n.card .lbl{font-weight:700;color:#1678d4;margin-bottom:1mm}.card b{font-size:12.5pt;display:block;margin-bottom:.5mm}.card div{color:#42566d;font-size:9.5pt}\ntable{width:100%;border-collapse:separate;border-spacing:0}\nthead{display:table-header-group}tr{break-inside:avoid}\nth{background:#10253f;color:#fff;font-weight:500;font-size:9.5pt;padding:3.2mm 4mm;text-align:right}\nth:first-child{border-radius:0 3mm 3mm 0}th:last-child{border-radius:3mm 0 0 3mm}\ntd{padding:3.8mm 4mm;border-bottom:1px solid #e3ecf5}\n.n{width:10mm;color:#63758a}.name{font-weight:500}.c{text-align:center;width:18mm}.m{text-align:left;white-space:nowrap;width:33mm}.b{font-weight:700}\n.sum{display:flex;justify-content:space-between;align-items:flex-end;gap:10mm;margin-top:7mm;break-inside:avoid}\n.thanks{max-width:78mm}.thanks b{font-size:14pt;display:block;color:#0b55a2}.thanks span{color:#63758a;font-size:9.5pt}\n.tot{width:82mm}.tot div{display:flex;justify-content:space-between;padding:1.6mm 5mm;color:#42566d}\n.tot .g{margin-top:2mm;background:linear-gradient(120deg,#0b55a2,#1678d4);color:#fff;border-radius:3.5mm;padding:4mm 5mm;align-items:center;font-weight:700;font-size:12pt}.tot .g bdi{font-size:18pt;font-weight:800}\nfooter{margin:10mm 16mm 0;padding:4mm 0 8mm;border-top:1px solid #dbe7f2;display:flex;justify-content:space-between;gap:8mm;color:#63758a;font-size:8.5pt;break-inside:avoid}\nfooter b{color:#10253f}\n</style></head><body>\n<div class=\"top\"><div class=\"brand\"><div class=\"logo\" dir=\"ltr\">ES</div><div><b dir=\"ltr\">ES Electronics</b><span>פתרונות אלקטרוניקה לבית ולעסק</span></div></div>\n<div class=\"doc\"><h1>חשבונית מס</h1><div>${ltr(shortId(invoice.InvoiceNumber))}</div></div></div>\n<div class=\"meta\"><div><small>תאריך</small><b>${esc(date)}</b></div><div><small>מספר הזמנה</small><b>${order.OrderId ? ltr(shortId(order.OrderId)) : '—'}</b></div><div><small>אמצעי תשלום</small><b>${method}</b></div><div><span class=\"pill ${paid ? 'ok' : 'wait'}\">${paid ? '✓ שולם' : 'ממתין לתשלום'}</span></div></div>\n<main><div class=\"parties\"><div class=\"card\"><span class=\"lbl\">לכבוד</span><b><bdi>${esc(customer.Name || invoice.CustomerId)}</bdi></b>${line(esc(address))}${line(customer.Phone && ltr(customer.Phone))}${line(customer.Email && ltr(customer.Email))}</div>\n<div class=\"card\"><span class=\"lbl\">מאת</span><b>אי אס אלקטרוניקה בע״מ</b><div>רחוב הברזל 30, תל אביב</div><div>${ltr('es-electronics-erp.vercel.app')}</div></div></div>\n<table><thead><tr><th>#</th><th>מוצר</th><th class=\"c\">כמות</th><th class=\"m\">מחיר ליחידה</th><th class=\"m\">סה״כ</th></tr></thead><tbody>${rows}</tbody></table>\n<div class=\"sum\"><div class=\"thanks\"><b>תודה שקניתם אצלנו!</b><span>המחירים בטבלה כוללים מע״מ. אפשר לצפות בהזמנה ובחשבונית באזור האישי באתר.</span></div>\n<div class=\"tot\"><div><span>סכום לפני מע״מ</span><span>${money(net)}</span></div><div><span>מע״מ 18%</span><span>${money(vat)}</span></div><div class=\"g\"><span>${paid ? 'סה״כ שולם' : 'סה״כ לתשלום'}</span>${money(total)}</div></div></div></main>\n<footer><span><b>שירות לקוחות בטלגרם:</b> ${ltr('@EyalERPCustomerServiceBot')}</span><span>מסמך לדוגמה מפרויקט גמר לימודי. אין חיוב אמיתי.</span></footer>\n</body></html>`;\n}\n\nconst flat = (j) => (j && j.fields && typeof j.fields === 'object' ? { ...j, ...j.fields } : (j || {}));\nconst invoice = flat($('Find Ready Invoice').first().json);\nconst customer = flat($('Find Customer').first().json);\nconst order = flat($input.first()?.json);\nconst invoiceNumber = String(invoice.InvoiceNumber || '').trim();\nconst html = buildInvoiceHtml({ invoice, customer, order: [invoiceNumber.replace(/^INV-/, ''), 'WEB-' + invoiceNumber.replace(/^INV-/, '')].includes(order.OrderId) ? order : {} });\nreturn [{\n  json: { recordId: invoice.id || '', invoiceNumber, Total: invoice.Total, CustomerEmail: customer.Email || '', CustomerName: customer.Name || '', fileNamePdf: 'invoice-' + (invoiceNumber || 'unknown') + '.pdf' },\n  binary: { html: { data: Buffer.from(html, 'utf8').toString('base64'), mimeType: 'text/html', fileName: 'index.html', fileExtension: 'html' } },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "d51f0191-c22a-407d-a36b-0a24cbd2eeaf",
+      "name": "Build Invoice HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### שליפת חשבונית\\nמחפש רשומה אחת בלבד בטבלת Invoices עם Status=Ready.",
+        "height": 170,
+        "color": 5
+      },
+      "id": "e91c498c-c42e-47b5-9003-4062fce7597c",
+      "name": "Note - Find Ready Invoice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### בניית HTML\\nמייצר מסמך חשבונית בעברית ובכיוון RTL עם סכומים ומפרידי אלפים.",
+        "height": 170,
+        "color": 5
+      },
+      "id": "072b8be0-db8f-41af-b3c4-66ef8ebeffeb",
+      "name": "Note - Build Invoice HTML",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        592,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Build Invoice HTML').item.json.recordId }}",
+            "PdfUrl": "={{ $json.webViewLink || $json.webContentLink || ('https://drive.google.com/file/d/' + $json.id + '/view') }}",
+            "Status": "Generated"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "ef6fdade-2cb2-43af-bfc3-bc7d32cc9ce4",
+      "name": "Mark Invoice Generated",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2224,
+        240
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### עדכון Airtable\\nשומר את קישור הקובץ ב-PdfUrl ומעביר את החשבונית ל-Generated. מושבת עד לאימות ההעלאה.",
+        "height": 190,
+        "width": 260,
+        "color": 5
+      },
+      "id": "0927dff6-b537-4a3c-8e90-3b6ce2f58ef1",
+      "name": "Note - Mark Invoice Generated",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{$('Build Invoice HTML').item.json.fileNamePdf}}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1lDGAccs6pvGRZ2ygmFgil1YPOdMqPXWs",
+          "cachedResultName": "ERP-project"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "id": "1e8701c2-7825-4cfa-bbcf-c4c3ce0d2406",
+      "name": "Upload Invoice PDF to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1904,
+        240
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "1WzECTGdF64sG4lj",
+          "name": "Google Drive ERP - <email>"
+        }
+      },
+      "notes": "מעלה את ה-PDF לתיקיית ERP-project."
+    },
+    {
+      "parameters": {
+        "content": "### המרה ל-PDF ממיר את עיצוב החשבונית ל-PDF באמצעות Gotenberg שבשרת.",
+        "height": 190,
+        "width": 260,
+        "color": 5
+      },
+      "id": "d3223d17-31ce-42ea-be48-9d749547bac9",
+      "name": "Note - Convert Invoice to PDF",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### העלאת PDF\\nשומר את קובץ ה-PDF בתיקיית ERP-project.",
+        "height": 170,
+        "color": 5
+      },
+      "id": "025518ad-9d1b-4c08-aa98-5963567aea95",
+      "name": "Note - Upload Invoice PDF to Google Drive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "f390a229-f2d4-4b83-b0a2-fedf506d2de0",
+      "name": "Schedule WF8 Every Minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### הפעלה מתוזמנת\\nמפעיל את WF8 פעם בדקה כדי למצוא חשבוניות עם Status=Ready.",
+        "height": 170,
+        "color": 5
+      },
+      "id": "d31b0260-2100-42a6-a78f-9b97180c6d7d",
+      "name": "Note - Schedule WF8 Every Minute",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Invoice HTML').item.json.CustomerEmail }}",
+        "subject": "={{ 'ES Electronics — חשבונית ' + $('Build Invoice HTML').item.json.invoiceNumber }}",
+        "message": "={{ '<div dir=\"rtl\"><p>שלום,</p><p>מצורפת חשבונית הרכישה שלך מ־ES Electronics.</p><p><strong>מספר חשבונית:</strong> ' + $('Build Invoice HTML').item.json.invoiceNumber + '<br><strong>סה״כ:</strong> ' + $('Build Invoice HTML').item.json.Total + ' ₪</p><p>תודה על הרכישה!</p></div>' }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "id": "8d1a2c9e-7f2c-4c6f-9b2a-4f6e2a6d7c91",
+      "name": "Send Invoice Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        240
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "XNV40cXxV1bTxYsI",
+          "name": "Gmail ERP - <email>"
+        }
+      },
+      "notes": "שולח ללקוח את החשבונית כקובץ PDF לכתובת CustomerEmail."
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldOpZPVjQbon4z7",
+          "cachedResultName": "Customers"
+        },
+        "filterByFormula": "={{ \"{CustomerId}='\" + $json.fields.CustomerId + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "CustomerId",
+            "Name",
+            "Email",
+            "Phone",
+            "Address"
+          ]
+        }
+      },
+      "id": "d105e42f-a7f2-41e9-8bee-6dbafcb12fb0",
+      "name": "Find Customer",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        240
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "notes": "מחפש את כתובת המייל של הלקוח בטבלת Customers לפי CustomerId."
+    },
+    {
+      "parameters": {
+        "content": "### איתור כתובת מייל\\nמאתר את הלקוח בטבלת Customers לפי CustomerId כדי לשלוח אליו את החשבונית.",
+        "height": 190,
+        "width": 280,
+        "color": 5
+      },
+      "id": "9ccb8cce-142b-4e84-9eff-d6e0d664ed31",
+      "name": "Note - Find Customer",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblhrXC8jLgGgQRPR",
+          "cachedResultName": "Orders"
+        },
+        "filterByFormula": "={{ (() => { const id = String($('Find Ready Invoice').first().json.fields?.InvoiceNumber ?? $('Find Ready Invoice').first().json.InvoiceNumber ?? '').replace('INV-', '').replace(/[^A-Za-z0-9-]/g, ''); return \"OR({OrderId}='\" + id + \"',{OrderId}='WEB-\" + id + \"')\"; })() }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "OrderId",
+            "Notes",
+            "ProductName",
+            "Quantity"
+          ]
+        }
+      },
+      "id": "ddce7ebe-8fd9-43d0-8ee2-d95e617af66c",
+      "name": "Find Order",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        64
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "notes": "מחפש את כתובת המייל של הלקוח בטבלת Customers לפי CustomerId."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://gotenberg:3000/forms/chromium/convert/html",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Gotenberg-Output-Filename",
+              "value": "={{ $json.fileNamePdf.replace('.pdf', '') }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files",
+              "inputDataFieldName": "html"
+            },
+            {
+              "name": "preferCssPageSize",
+              "value": "true"
+            },
+            {
+              "name": "printBackground",
+              "value": "true"
+            },
+            {
+              "name": "skipNetworkIdleEvent",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "3942235c-78f8-4340-a94f-c99b47fea101",
+      "name": "Convert Invoice to PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        240
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Build Invoice HTML": {
+      "main": [
+        [
+          {
+            "node": "Convert Invoice to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Invoice PDF to Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Mark Invoice Generated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule WF8 Every Minute": {
+      "main": [
+        [
+          {
+            "node": "Find Ready Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Ready Invoice": {
+      "main": [
+        [
+          {
+            "node": "Find Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Customer": {
+      "main": [
+        [
+          {
+            "node": "Find Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Order": {
+      "main": [
+        [
+          {
+            "node": "Build Invoice HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Invoice to PDF": {
+      "main": [
+        [
+          {
+            "node": "Send Invoice Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload Invoice PDF to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timezone": "Asia/Jerusalem",
+    "binaryMode": "separate"
+  },
+  "active": true
+}
