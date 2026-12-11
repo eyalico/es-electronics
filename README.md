@@ -12,7 +12,7 @@
 | 📊 **אפליקציית המנהלים** | **[es-link-flow.base44.app](https://es-link-flow.base44.app)** | רק למי שהוזמן, עם המייל שאליו נשלחה ההזמנה. תומר מתחבר עם `tomer@fooks.co.il`. [איך מקבלים גישה](#גישה-לאפליקציית-המנהלים) |
 | 💬 **בוט שירות לקוחות בטלגרם** | **[EyalERPCustomerServiceBot](https://t.me/EyalERPCustomerServiceBot)** | פתוח לכולם |
 | 🔐 **בוט מנהלים בטלגרם** | לפי תיאום | רק למנהל מורשה |
-| ⚙️ **אוטומציות n8n** | **[תיקיית n8n-workflows](n8n-workflows)** | פתוח לכולם: קובץ ותמונה לכל אוטומציה. [למה לא דרך n8n](#צפייה-באוטומציות) |
+| ⚙️ **אוטומציות n8n** | **[תיקיית workflows](workflows)** | פתוח לכולם: קובץ ותמונה לכל אוטומציה. [למה לא דרך n8n](#צפייה-באוטומציות) |
 
 כל הכלים פועלים בענן.
 
@@ -24,7 +24,7 @@
 
 ### צפייה באוטומציות
 
-עורך ה-n8n דורש התחברות, ובגרסה החינמית משתמש נוסף לא רואה אוטומציות של משתמש אחר. לכן כל האוטומציות מוצגות כאן במאגר, בתיקייה [n8n-workflows](n8n-workflows): לכל אחת יש קובץ לייבוא ל-n8n ותמונה שלה כפי שהיא נראית בעורך.
+עורך ה-n8n דורש התחברות, ובגרסה החינמית משתמש נוסף לא רואה אוטומציות של משתמש אחר. לכן כל האוטומציות מוצגות כאן במאגר, בתיקייה [workflows](workflows): לכל אחת יש קובץ לייבוא ל-n8n ותמונה שלה כפי שהיא נראית בעורך.
 
 ## מה כדאי לבדוק
 
@@ -90,7 +90,59 @@ flowchart TD
 | WF14 | מעדכנת את המלאי אחרי הזמנה |
 | WF15 | מביאה מ-Drive את החשבונית להצגה באזור האישי |
 
-המספור אינו רציף: בטבלה מופיעות רק האוטומציות של המערכת, בלי בדיקות וכלי עזר. הקבצים והתמונות של כולן נמצאים בתיקייה [n8n-workflows](n8n-workflows).
+המספור אינו רציף: בטבלה מופיעות רק האוטומציות של המערכת, בלי בדיקות וכלי עזר. הקבצים והתמונות של כולן נמצאים בתיקייה [workflows](workflows).
+### צילומי מסך של האוטומציות
+
+כך נראית כל אוטומציה בעורך של n8n. לחיצה על תמונה פותחת אותה בגודל מלא. פרטים רגישים הוסתרו.
+
+**WF1 – בדיקת חשבונית חדשה** ([קובץ JSON](workflows/WF1%20-%20Validate%20New%20Invoice.json))
+
+![WF1 - Validate New Invoice](workflows/images/WF1.png)
+
+**WF3 – קליטת לידים** ([קובץ JSON](workflows/WF3%20-%20Lead%20Intake%20and%20Deduplication.json))
+
+![WF3 - Lead Intake and Deduplication](workflows/images/WF3.png)
+
+**WF4a – מייל ללידים** ([קובץ JSON](workflows/WF4a%20-%20Sales%20Email%20Draft.json))
+
+![WF4a - Sales Email Draft](workflows/images/WF4a.png)
+
+**WF4b – תשובה חכמה ללידים** ([קובץ JSON](workflows/WF4b%20-%20Detect%20Sales%20Replies.json))
+
+![WF4b - Detect Sales Replies](workflows/images/WF4b.png)
+
+**WF5 – בוט שירות הלקוחות** ([קובץ JSON](workflows/WF5%20-%20Telegram%20Customer%20Service%20RAG.json))
+
+![WF5 - Telegram Customer Service RAG](workflows/images/WF5.png)
+
+**WF6 – טעינת המדיניות למאגר הידע** ([קובץ JSON](workflows/WF6%20-%20Load%20Policy%20to%20Qdrant.json))
+
+![WF6 - Load Policy to Qdrant](workflows/images/WF6.png)
+
+**WF7 – טעינת המוצרים למאגר הידע** ([קובץ JSON](workflows/WF7%20-%20Load%20Products%20to%20Qdrant.json))
+
+![WF7 - Load Products to Qdrant](workflows/images/WF7.png)
+
+**WF8 – חשבונית PDF ומייל** ([קובץ JSON](workflows/WF8%20-%20Invoice%20PDF%20and%20Email.json))
+
+![WF8 - Invoice PDF and Email](workflows/images/WF8.png)
+
+**WF9 – בוט המנהלים** ([קובץ JSON](workflows/WF9%20-%20Manager%20Authorization.json))
+
+![WF9 - Manager Authorization](workflows/images/WF9.png)
+
+**WF13 – ה-API המרכזי** ([קובץ JSON](workflows/WF13%20-%20Central%20API.json))
+
+![WF13 - Central API](workflows/images/WF13.png)
+
+**WF14 – עדכון מלאי** ([קובץ JSON](workflows/WF14%20-%20Order%20Stock%20Deduction.json))
+
+![WF14 - Order Stock Deduction](workflows/images/WF14.png)
+
+**WF15 – חשבונית באזור האישי** ([קובץ JSON](workflows/WF15%20-%20Invoice%20PDF%20for%20Customers.json))
+
+![WF15 - Invoice PDF for Customers](workflows/images/WF15.png)
+
 
 ## אבטחה
 
@@ -105,12 +157,14 @@ flowchart TD
 | קובץ או תיקייה | תוכן |
 |---|---|
 | [landing-page](landing-page) | הקוד של אתר החנות |
-| [ES-electronics-faq.md](ES-electronics-faq.md) | מדיניות העסק ושאלות נפוצות, מקור הידע של הבוט |
+| [workflows](workflows) | האוטומציות עצמן בפורמט JSON (Export to JSON), עם צילום מסך של כל אחת |
+| [templates](templates) | תבנית החשבונית, עם חשבונית לדוגמה ב-HTML וב-PDF |
+| [docs](docs) | המסמכים שנטענו למאגר הידע (RAG): [שאלות נפוצות ומדיניות](docs/ES-electronics-faq.md) ו[קטלוג המוצרים](docs/products-catalog.md) |
 | [מפת-חיבורי-המוצר.md](מפת-חיבורי-המוצר.md) | מסלול הלקוח והמנהל |
 | [docs/archive](docs/archive/תוכנית-ביצוע-פרויקט-ERP.md) | ארכיון: תוכנית העבודה המקורית, מהתקופה שבה המערכת רצה מקומית |
 | [design-system](design-system/es-electronics/MASTER.md) | עקרונות העיצוב |
 
-אפליקציית המנהלים נבנתה ב-Base44 והאוטומציות ב-n8n. ייצוא מעודכן של 12 האוטומציות, עם תמונה של כל אחת, נמצא בתיקייה [n8n-workflows](n8n-workflows), בלי פרטים סודיים.
+אפליקציית המנהלים נבנתה ב-Base44 והאוטומציות ב-n8n. ייצוא מעודכן של 12 האוטומציות, עם תמונה של כל אחת, נמצא בתיקייה [workflows](workflows), בלי פרטים סודיים.
 
 ## הרצת האתר מקומית
 

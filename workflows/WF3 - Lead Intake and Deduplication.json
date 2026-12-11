@@ -1,0 +1,604 @@
+{
+  "id": "2NSjCkJGJ7SZoduA",
+  "name": "WF3 - Lead Intake and Deduplication",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "triggerField": "Created",
+        "additionalFields": {
+          "fields": "Name,Email,Company,Status",
+          "formula": "{Status}='New'"
+        }
+      },
+      "id": "b3476dcd-8b52-4670-b902-843965288325",
+      "name": "Watch New Leads",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const triggerPayload = $input.item.json;\nconst source = triggerPayload.fields && typeof triggerPayload.fields === 'object'\n  ? { ...triggerPayload, ...triggerPayload.fields }\n  : triggerPayload;\n\nconst recordId = String(triggerPayload.id ?? source.id ?? source.recordId ?? '').trim();\nconst name = String(source.Name ?? '').trim();\nconst email = String(source.Email ?? '').trim().toLowerCase();\nconst company = String(source.Company ?? '').trim();\n\nconst escapeFormula = (value) =>\n  String(value)\n    .split(String.fromCharCode(92))\n    .join(String.fromCharCode(92, 92))\n    .split('\"')\n    .join(String.fromCharCode(92) + '\"');\n\nconst safeEmail = escapeFormula(email);\nconst safeRecordId = escapeFormula(recordId);\n\nreturn {\n  json: {\n    ...source,\n    recordId,\n    Name: name,\n    Email: email,\n    Company: company,\n    emailPresent: Boolean(email) && Boolean(recordId),\n    duplicateFormula: email\n      ? 'AND(LOWER({Email})=\"' + safeEmail + '\",RECORD_ID()!=\"' + safeRecordId + '\")'\n      : '',\n  },\n};"
+      },
+      "id": "a3493a84-ccd7-46c7-b36f-d7d9c3a1cde6",
+      "name": "Prepare Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.emailPresent }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "61d77166-299d-47d1-a21c-ac27c098bf31",
+      "name": "Email Present?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "={{ $('Prepare Lead').item.json.duplicateFormula }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "Email"
+          ]
+        }
+      },
+      "id": "c9ad82ec-4f2a-4559-8df2-438a90c1af8c",
+      "name": "Find Duplicate Email",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        96
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "328f9bc0-ec0c-4c1f-8aee-09e5908eac6d",
+      "name": "Duplicate Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Lead').item.json.recordId }}",
+            "Status": "Duplicate"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "785d3114-9d99-4f65-a22b-bc4a2fcd69d0",
+      "name": "Set Duplicate Status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Lead').item.json.recordId }}",
+            "Status": "Ready"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "30f7400c-4a0f-4e61-9c85-5784d68d2cdb",
+      "name": "Set Lead Ready",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        192
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Lead').item.json.recordId }}",
+            "Status": "Missing Data"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "14080b98-77a8-4d81-b2a9-d3a63852c248",
+      "name": "Set Missing Data",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        288
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### 1. קליטת ליד חדש\nמפעיל את התהליך פעם בדקה עבור רשומת `Leads` חדשה שהסטטוס שלה `New`.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "8589d99f-9723-4587-8aa3-e4ab389b2ba6",
+      "name": "Note - Watch New Leads",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. הכנת פרטי הליד\nמשטח את פלט Airtable, מנרמל את כתובת האימייל ומכין נוסחה בטוחה לבדיקת כפילות.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "5e7f5c5d-953b-49ed-84e7-cac3824ff423",
+      "name": "Note - Prepare Lead",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. בדיקת אימייל\nמוודא שקיימים כתובת אימייל ומזהה רשומה לפני חיפוש כפילויות.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "588648ad-018a-4eb9-b1ac-9191ed60fa00",
+      "name": "Note - Email Present",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        416,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. חיפוש אימייל כפול\nמחפש ליד אחר עם אותה כתובת אימייל, ללא תלות באותיות גדולות וקטנות.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "1f806846-9c9d-4d67-8352-a5101655650a",
+      "name": "Note - Find Duplicate Email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 5. הכרעה לגבי כפילות\nמנתב את הליד ל־`Duplicate` אם נמצאה רשומה נוספת; אחרת ממשיך ל־`Ready`.",
+        "height": 158,
+        "width": 200
+      },
+      "id": "fca6e65c-1296-41f6-b1f4-d741e4a18778",
+      "name": "Note - Duplicate Exists",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        864,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 6. סימון ליד כפול\nמעדכן את הליד הנוכחי ל־`Status = Duplicate` ועוצר את המשך הטיפול בו.",
+        "height": 110,
+        "width": 200
+      },
+      "id": "ef58f943-4bce-46cb-ad46-37bebeab9048",
+      "name": "Note - Set Duplicate Status",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 7. אישור ליד תקין\nמעדכן ליד בעל אימייל ייחודי ל־`Status = Ready` עבור שלב המכירות הבא.",
+        "height": 110,
+        "width": 200
+      },
+      "id": "449b604b-5737-492a-a87c-fb36acb540fc",
+      "name": "Note - Set Lead Ready",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 8. סימון מידע חסר\nמעדכן את הליד ל־`Status = Missing Data` כאשר כתובת האימייל חסרה.",
+        "height": 110,
+        "width": 200
+      },
+      "id": "382c7784-3616-4d14-9b36-6b11fbb2b3f0",
+      "name": "Note - Set Missing Data",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        176
+      ]
+    },
+    {
+      "id": "cc71e75b-8d6d-419f-b37b-d4d55f15e04a",
+      "name": "Send Sales Email (WF4a)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1456,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1ImyR1Z1oxHR5U2K"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Watch New Leads": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead": {
+      "main": [
+        [
+          {
+            "node": "Email Present?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Present?": {
+      "main": [
+        [
+          {
+            "node": "Find Duplicate Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Missing Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Duplicate Email": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Exists?": {
+      "main": [
+        [
+          {
+            "node": "Set Duplicate Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Lead Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Lead Ready": {
+      "main": [
+        [
+          {
+            "node": "Send Sales Email (WF4a)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timezone": "Asia/Jerusalem",
+    "binaryMode": "separate"
+  },
+  "active": true
+}

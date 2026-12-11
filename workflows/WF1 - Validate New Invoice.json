@@ -1,0 +1,851 @@
+{
+  "id": "JP91VQNsiNi5dZ2z",
+  "name": "WF1 - Validate New Invoice",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "triggerField": "LastModified",
+        "additionalFields": {
+          "fields": "InvoiceNumber,CustomerId,Amount,VatAmount,Total,Status,PaymentStatus",
+          "formula": "{Status}='New'"
+        }
+      },
+      "id": "e895ae0b-d96c-402b-834e-b88832279e66",
+      "name": "Watch New Invoices",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        288
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const triggerPayload = $input.item.json;\nconst source = triggerPayload.fields && typeof triggerPayload.fields === 'object'\n  ? { ...triggerPayload, ...triggerPayload.fields }\n  : triggerPayload;\nconst recordId = String(triggerPayload.id ?? source.id ?? source.recordId ?? '').trim();\nconst invoiceNumber = String(source.InvoiceNumber ?? '').trim();\nconst customerId = String(source.CustomerId ?? '').trim();\nconst rawAmount = source.Amount;\nconst hasAmount = rawAmount !== null && rawAmount !== undefined && rawAmount !== '';\nconst amount = hasAmount ? Number(rawAmount) : NaN;\n\nconst missing = [];\nif (!recordId) missing.push('Airtable record ID');\nif (!invoiceNumber) missing.push('InvoiceNumber');\nif (!customerId) missing.push('CustomerId');\nif (!hasAmount) missing.push('Amount');\n\nlet validationStatus = 'Valid';\nlet validationReason = '';\nif (missing.length) {\n  validationStatus = 'Missing Data';\n  validationReason = 'Missing: ' + missing.join(', ');\n} else if (!Number.isFinite(amount) || amount <= 0) {\n  validationStatus = 'Error';\n  validationReason = 'Amount must be a positive number';\n}\n\nconst vatAmount = validationStatus === 'Valid'\n  ? Math.round(amount * 0.18 * 100) / 100\n  : null;\nconst total = validationStatus === 'Valid'\n  ? Math.round((amount + vatAmount) * 100) / 100\n  : null;\n\nconst escapeFormula = (value) =>\n  String(value)\n    .split(String.fromCharCode(92))\n    .join(String.fromCharCode(92, 92))\n    .split('\"')\n    .join(String.fromCharCode(92) + '\"');\nconst safeCustomerId = escapeFormula(customerId);\nconst safeInvoiceNumber = escapeFormula(invoiceNumber);\nconst safeRecordId = escapeFormula(recordId);\n\nreturn {\n  json: {\n    ...source,\n    recordId,\n    InvoiceNumber: invoiceNumber,\n    CustomerId: customerId,\n    Amount: Number.isFinite(amount) ? amount : null,\n    VatAmount: vatAmount,\n    Total: total,\n    validationStatus,\n    validationReason,\n    customerFormula: '{CustomerId}=\"' + safeCustomerId + '\"',\n    duplicateFormula: 'AND({InvoiceNumber}=\"' + safeInvoiceNumber + '\",RECORD_ID()!=\"' + safeRecordId + '\")',\n  },\n};"
+      },
+      "id": "95fe42dd-c747-4762-9606-8d06162e529a",
+      "name": "Prepare Invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.validationStatus }}",
+              "rightValue": "Valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "fb650e2f-311a-4660-a12f-2f856f14342e",
+      "name": "Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldOpZPVjQbon4z7",
+          "cachedResultName": "Customers"
+        },
+        "filterByFormula": "={{ $json.customerFormula }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "CustomerId"
+          ]
+        }
+      },
+      "id": "2859db98-346d-40df-a48f-a2787bc8bad9",
+      "name": "Find Customer",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        192
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "f00691e3-3297-4a2f-968a-f693d841fad8",
+      "name": "Customer Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "={{ $('Prepare Invoice').item.json.duplicateFormula }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "InvoiceNumber"
+          ]
+        }
+      },
+      "id": "c3f7c706-1fff-4fd1-af07-d21f9effb0f6",
+      "name": "Find Duplicate Invoice",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        96
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "73f1fa2d-74f1-4e3b-9dd1-383fbf0fab75",
+      "name": "Duplicate Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Invoice').item.json.recordId }}",
+            "Status": "Duplicate"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "7ad3e883-5528-49ed-b7be-229bc37ef758",
+      "name": "Set Duplicate Status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Invoice').item.json.recordId }}",
+            "VatAmount": "={{ $('Prepare Invoice').item.json.VatAmount }}",
+            "Total": "={{ $('Prepare Invoice').item.json.Total }}",
+            "Status": "Ready"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "9078970f-9fc0-4bab-8a8d-37a0fa2a71c7",
+      "name": "Set Invoice Ready",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        192
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Invoice').item.json.recordId }}",
+            "Status": "Error"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "40a07f0d-56d0-4818-8db1-591f4ac5d24d",
+      "name": "Set Customer Error",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        288
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl41qS5jNH1wu8vU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Prepare Invoice').item.json.recordId }}",
+            "Status": "={{ $('Prepare Invoice').item.json.validationStatus }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "id": "ef2156c1-8dfd-4cf8-b4cb-ce05f910dbe7",
+      "name": "Set Validation Status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        384
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### 1. קליטת חשבונית חדשה\nמפעיל את התהליך פעם בדקה עבור רשומת `Invoices` חדשה שהסטטוס שלה `New`.",
+        "height": 174,
+        "width": 200
+      },
+      "id": "944cd584-9140-4625-9a87-570938d8e263",
+      "name": "Note - Watch New Invoices",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. הכנת הנתונים\nמשטח את נתוני Airtable, בודק שדות חובה ומחשב מע״מ של 18% ואת הסכום הכולל.",
+        "height": 158,
+        "width": 200
+      },
+      "id": "4955befe-86bf-4191-b2b6-8a91ce2818c4",
+      "name": "Note - Prepare Invoice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. בדיקת תקינות\nמפצל בין חשבונית תקינה לבין רשומה שחסר בה מידע או שסכומה אינו תקין.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "90d6f16e-bd37-40f8-8001-eb7f9b0d13d5",
+      "name": "Note - Input Valid",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        416,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. איתור הלקוח\nמחפש בטבלת `Customers` לקוח שמזהה `CustomerId` שלו תואם לחשבונית.",
+        "height": 174,
+        "width": 200
+      },
+      "id": "d26e97d2-0e84-4c52-868f-e6e86f55cbb8",
+      "name": "Note - Find Customer",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 5. אימות קיום לקוח\nממשיך לבדיקת כפילות רק אם הלקוח נמצא; אחרת מנתב למסלול שגיאה.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "6311aee7-ede6-4b44-9df2-cd95aaaa36cb",
+      "name": "Note - Customer Exists",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        864,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 6. חיפוש כפילות\nמחפש חשבונית אחרת עם אותו `InvoiceNumber`, תוך החרגת הרשומה הנוכחית.",
+        "height": 158,
+        "width": 200
+      },
+      "id": "3a9fad25-0e3d-4b9a-82d7-485477bae08a",
+      "name": "Note - Find Duplicate Invoice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 7. הכרעה לגבי כפילות\nאם נמצאה חשבונית נוספת מנתב ל־`Duplicate`; אחרת ממשיך לאישור החשבונית.",
+        "height": 158,
+        "width": 200
+      },
+      "id": "0aafe437-e0bc-4996-87c1-530f27d71014",
+      "name": "Note - Duplicate Exists",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 8. סימון חשבונית כפולה\nמעדכן את הרשומה הנוכחית ל־`Status = Duplicate` ועוצר את הטיפול בה.",
+        "height": 110,
+        "width": 200
+      },
+      "id": "987b2bfc-fe65-434e-a7a7-535d36eff300",
+      "name": "Note - Set Duplicate Status",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 9. אישור החשבונית\nשומר `VatAmount` ו־`Total` ומעדכן את החשבונית ל־`Status = Ready`.",
+        "height": 110,
+        "width": 200
+      },
+      "id": "fb40c8fe-ea9d-43cf-9aa2-60a702bfbf3d",
+      "name": "Note - Set Invoice Ready",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 10. שגיאת לקוח\nמעדכן את החשבונית ל־`Status = Error` כאשר `CustomerId` אינו קיים.",
+        "height": 110,
+        "width": 200
+      },
+      "id": "e3ab0bed-06d7-4c64-bf9a-e4099af43db9",
+      "name": "Note - Set Customer Error",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 11. סטטוס נתונים לא תקינים\nמעדכן `Missing Data` או `Error` כאשר שדות חובה חסרים או שהסכום אינו תקין.",
+        "height": 142,
+        "width": 200
+      },
+      "id": "1d7c1784-27fb-461d-b945-e3cdd807fc61",
+      "name": "Note - Set Validation Status",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Watch New Invoices": {
+      "main": [
+        [
+          {
+            "node": "Prepare Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Invoice": {
+      "main": [
+        [
+          {
+            "node": "Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Find Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Validation Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Customer": {
+      "main": [
+        [
+          {
+            "node": "Customer Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Exists?": {
+      "main": [
+        [
+          {
+            "node": "Find Duplicate Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Customer Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Duplicate Invoice": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Exists?": {
+      "main": [
+        [
+          {
+            "node": "Set Duplicate Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Invoice Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timezone": "Asia/Jerusalem",
+    "binaryMode": "separate"
+  },
+  "active": true
+}
