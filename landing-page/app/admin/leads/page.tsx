@@ -16,7 +16,7 @@ export default async function LeadsPage() {
 
   return <>
     <header className="adm-head">
-      <div><p className="adm-eyebrow">לידים</p><h1>{data ? (active.length === 1 ? "ליד אחד בתהליך" : `${active.length} לידים בתהליך`) : "לידים"}</h1>
+      <div><p className="adm-eyebrow">לידים</p><h1>{data ? (active.length === 0 ? "אין לידים בתהליך" : active.length === 1 ? "ליד אחד בתהליך" : `${active.length} לידים בתהליך`) : "לידים"}</h1>
         <p className="adm-lead">{!data ? "פניות מהאתר, משלב לשלב" : summary(stale, replied, won)}</p></div>
       <div className={`adm-live${data ? "" : " is-down"}`} role="status"><i aria-hidden="true" />{data ? "n8n מחובר · הנתונים עדכניים" : "אין חיבור ל־n8n"}</div>
     </header>
