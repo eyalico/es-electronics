@@ -10,7 +10,6 @@
 |---|---|---|
 | 🛒 **אתר החנות** | **[es-electronics-erp.vercel.app](https://es-electronics-erp.vercel.app)** | פתוח לכולם. התחברות עם Google אינה חובה |
 | 🧭 **מרכז הניהול (אפליקציית המנהלים)** | **[es-electronics-erp.vercel.app/admin](https://es-electronics-erp.vercel.app/admin)** | **האפליקציה העדכנית, בענן.** כניסה עם Google, רק למיילים מורשים. תומר נכנס עם `tomer@fooks.co.il`. [פרטים](#מרכז-הניהול) |
-| 📊 **הגרסה הקודמת ב-Base44** | [es-link-flow.base44.app](https://es-link-flow.base44.app) | הגרסה הראשונה של ממשק המנהלים, שהוחלפה במרכז הניהול. רק למי שהוזמן; תומר מתחבר עם `tomer@fooks.co.il`. [איך מקבלים גישה](#גישה-לגרסה-הקודמת-ב-base44) |
 | 💬 **בוט שירות לקוחות בטלגרם** | **[EyalERPCustomerServiceBot](https://t.me/EyalERPCustomerServiceBot)** | פתוח לכולם |
 | 🔐 **בוט מנהלים בטלגרם** | לפי תיאום | רק למנהל מורשה |
 | ⚙️ **אוטומציות n8n** | **[תיקיית workflows](workflows)** | פתוח לכולם: קובץ ותמונה לכל אוטומציה. [למה לא דרך n8n](#צפייה-באוטומציות) |
