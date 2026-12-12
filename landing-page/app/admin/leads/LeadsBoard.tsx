@@ -1,47 +1,49 @@
-"use client";
-
-import { useMemo, useState } from "react";
 import type { LeadRow } from "../data";
+import { STALE_DAYS, ageInDays } from "./age";
 
 // The n8n flow moves each lead along this path; the manager only watches it here.
+// Changing a status by hand would fire those flows and email the customer, so the board is read-only.
 const PIPELINE = [
   { key: "New", label: "חדש", hint: "נקלט מהאתר" },
   { key: "Ready", label: "מוכן לפנייה", hint: "עבר בדיקת כפילויות" },
   { key: "Contacted", label: "נשלח מייל", hint: "AI ניסח ושלח הצעה" },
-  { key: "Replied", label: "השיב", hint: "הלקוח ענה למייל" },
+  { key: "Replied", label: "השיב", hint: "מחכה לשיחה ממך" },
 ];
-const SIDE = [{ key: "Duplicate", label: "כפול" }, { key: "Missing Data", label: "חסרים פרטים" }];
-const LABEL: Record<string, string> = Object.fromEntries([...PIPELINE, ...SIDE].map((stage) => [stage.key, stage.label]));
+const SIDE = [{ key: "Duplicate", label: "כפולים" }, { key: "Missing Data", label: "חסרים פרטים" }];
 const TYPE: Record<string, string> = { Private: "פרטי", Business: "עסקי", B2C: "פרטי", B2B: "עסקי" };
-const day = (value: string) => value ? new Date(value).toLocaleDateString("he-IL", { day: "numeric", month: "short", timeZone: "Asia/Jerusalem" }) : "";
+const ageLabel = (days: number) => days === 0 ? "היום" : days === 1 ? "אתמול" : `לפני ${days} ימים`;
 
 export default function LeadsBoard({ leads }: { leads: LeadRow[] }) {
-  const [stage, setStage] = useState("all");
-  const count = (key: string) => leads.filter((lead) => lead.status === key).length;
-  const shown = useMemo(() => stage === "all" ? leads : leads.filter((lead) => lead.status === stage), [leads, stage]);
+  const side = SIDE.map((stage) => ({ ...stage, leads: leads.filter((lead) => lead.status === stage.key) })).filter((stage) => stage.leads.length);
 
-  return <section className="adm-card">
-    <div className="adm-card-head"><div><h2>לידים</h2><p>הסטטוס מתעדכן אוטומטית על ידי האוטומציות ב־n8n</p></div>
-      {stage !== "all" && <button type="button" className="adm-more adm-link-button" onClick={() => setStage("all")}>הצגת כל הלידים ({leads.length})</button>}</div>
-
-    <ol className="adm-pipeline" aria-label="שלבי הטיפול בליד">
-      {PIPELINE.map((item) => <li key={item.key}><button type="button" className={stage === item.key ? "is-on" : undefined} aria-pressed={stage === item.key} onClick={() => setStage(stage === item.key ? "all" : item.key)}>
-        <strong>{count(item.key)}</strong><span>{item.label}</span><small>{item.hint}</small></button></li>)}
-    </ol>
-    <div className="adm-filters adm-side-stages" role="group" aria-label="לידים מחוץ לתהליך">
-      {SIDE.map((item) => <button type="button" key={item.key} className={stage === item.key ? "is-on" : undefined} aria-pressed={stage === item.key} onClick={() => setStage(stage === item.key ? "all" : item.key)}>{item.label} <b>{count(item.key)}</b></button>)}
+  return <section className="adm-card adm-board-card">
+    <div className="adm-card-head"><div><h2>מסלול הלידים</h2><p>האוטומציות ב־n8n מעבירות כל ליד משלב לשלב. כאן רק צופים.</p></div></div>
+    <div className="adm-board">
+      {PIPELINE.map((stage) => {
+        const column = leads.filter((lead) => lead.status === stage.key).sort((a, b) => a.created.localeCompare(b.created));
+        return <section key={stage.key} className={`adm-column is-${stage.key.toLowerCase()}`} aria-label={`${stage.label}: ${column.length} לידים`}>
+          <header><b>{stage.label}</b><span>{column.length}</span><small>{stage.hint}</small></header>
+          {column.length === 0 ? <p className="adm-column-empty">אין לידים בשלב הזה</p> : <ul>{column.map((lead) => <LeadCard key={lead.id || lead.email} lead={lead} waiting={stage.key !== "Replied"} />)}</ul>}
+        </section>;
+      })}
     </div>
-
-    {shown.length === 0 ? <p className="adm-empty">אין לידים בשלב הזה.</p> : <ul className="adm-lead-list">
-      {shown.map((lead) => <li key={lead.id || lead.email}>
-        <span className="adm-avatar" aria-hidden="true">{(lead.name || "?").slice(0, 1)}</span>
-        <div className="adm-lead-main">
-          <b>{lead.name || "ללא שם"}{lead.company && <small> · {lead.company}</small>}</b>
-          <span><span className="adm-ltr">{lead.product || "ללא מוצר"}</span>{lead.type && ` · ${TYPE[lead.type] ?? lead.type}`}</span>
-          {lead.email && <a href={`mailto:${lead.email}`} dir="ltr">{lead.email}</a>}
-        </div>
-        <div className="adm-lead-side"><span className={`adm-pill adm-stage-${lead.status.replace(/\s+/g, "-").toLowerCase()}`}>{LABEL[lead.status] ?? lead.status}</span><small>{day(lead.created)}</small></div>
-      </li>)}
-    </ul>}
+    {side.length > 0 && <details className="adm-side-leads"><summary>מחוץ למסלול: {side.map((stage) => `${stage.leads.length} ${stage.label}`).join(" · ")}</summary>
+      <ul>{side.flatMap((stage) => stage.leads.map((lead) => <LeadCard key={lead.id || lead.email} lead={lead} tag={stage.label} />))}</ul>
+    </details>}
   </section>;
+}
+
+function LeadCard({ lead, waiting = false, tag }: { lead: LeadRow; waiting?: boolean; tag?: string }) {
+  const days = ageInDays(lead.created);
+  const stale = waiting && days >= STALE_DAYS;
+  return <li className={`adm-lead-card${stale ? " is-stale" : ""}`}>
+    <div className="adm-lead-top"><span className="adm-avatar" aria-hidden="true">{(lead.name || "?").slice(0, 1)}</span>
+      <div><b>{lead.name || "ללא שם"}</b>{lead.company && <small>{lead.company}</small>}</div></div>
+    <p className="adm-ltr">{lead.product || "ללא מוצר"}</p>
+    <div className="adm-lead-meta">
+      {tag ? <span className="adm-chip">{tag}</span> : lead.type && <span className="adm-chip">{TYPE[lead.type] ?? lead.type}</span>}
+      <span className={stale ? "adm-chip is-stale" : "adm-age"}>{stale ? `ממתין ${days} ימים` : ageLabel(days)}</span>
+    </div>
+    {lead.email && <a href={`mailto:${lead.email}`} dir="ltr">{lead.email}</a>}
+  </li>;
 }
