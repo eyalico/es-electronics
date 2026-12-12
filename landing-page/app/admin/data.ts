@@ -67,7 +67,11 @@ export async function loadDashboard(): Promise<Dashboard> {
   const ordersWeek = orders.filter((record) => orderDay(record) >= weekStart).length;
   const ordersPrevWeek = orders.filter((record) => orderDay(record) >= prevStart && orderDay(record) < weekStart).length;
   const openOrders = orders.filter((record) => text(record, "Status") === "Pending Payment").length;
-  const activeLeads = leads.filter((record) => !["Duplicate", "Closed", "Lost"].includes(text(record, "Status")));
+  // Leads who already ordered (same email, on or after the day they came in) are no longer active.
+  const customerEmail = new Map(customers.map((record) => [text(record, "CustomerId"), text(record, "Email").toLowerCase()]));
+  const bought = (lead: ErpRecord) => orders.some((order) => customerEmail.get(text(order, "CustomerId")) === text(lead, "Email").toLowerCase()
+    && text(lead, "Email") !== "" && text(order, "OrderDate") >= localDay(text(lead, "Created")));
+  const activeLeads = leads.filter((record) => !["Duplicate", "Missing Data", "Closed", "Lost", "Won"].includes(text(record, "Status")) && !bought(record));
   const openTasks = tasks.filter((record) => text(record, "Status") !== "Done").length;
 
   const stockItems = products.map((record) => ({ name: text(record, "Name"), category: text(record, "Category"), quantity: num(record, "StockQuantity") }));
@@ -180,15 +184,29 @@ export async function loadInvoices(): Promise<InvoiceRow[]> {
   }).filter((row) => row.number).sort((a, b) => b.created.localeCompare(a.created));
 }
 
-export type LeadRow = { id: string; name: string; email: string; company: string; type: string; product: string; status: string; created: string };
+export type LeadPurchase = { orderId: string; date: string; total: number };
+export type LeadRow = { id: string; name: string; email: string; company: string; type: string; product: string; status: string; created: string; purchase: LeadPurchase | null };
 export type TaskRow = { id: string; title: string; status: string };
 
 export async function loadLeadsAndTasks(): Promise<{ leads: LeadRow[]; tasks: TaskRow[] }> {
-  const [leads, tasks] = await Promise.all(["Leads", "Tasks"].map((table) => listRecords(table)));
+  const [leads, tasks, customers, orders] = await Promise.all(["Leads", "Tasks", "Customers", "Orders"].map((table) => listRecords(table)));
+  // A lead bought something when an order came from a customer with the same email, on or after the day the lead came in.
+  const emailOf = new Map(customers.map((record) => [text(record, "CustomerId"), text(record, "Email").toLowerCase()]));
+  const ordersByEmail = new Map<string, LeadPurchase[]>();
+  for (const order of orders) {
+    const email = emailOf.get(text(order, "CustomerId"));
+    if (!email) continue;
+    ordersByEmail.set(email, [...(ordersByEmail.get(email) ?? []), { orderId: text(order, "OrderId"), date: text(order, "OrderDate"), total: num(order, "Total") }]);
+  }
+  const purchaseFor = (email: string, created: string): LeadPurchase | null => {
+    const since = localDay(created);
+    return (ordersByEmail.get(email.toLowerCase()) ?? []).filter((order) => order.date >= since).sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+  };
   return {
     leads: leads.map((record) => ({
       id: String(record.id ?? ""), name: text(record, "Name"), email: text(record, "Email"), company: text(record, "Company"),
       type: text(record, "CustomerType"), product: text(record, "InterestedProduct"), status: text(record, "Status"), created: text(record, "Created"),
+      purchase: text(record, "Email") ? purchaseFor(text(record, "Email"), text(record, "Created")) : null,
     })).sort((a, b) => b.created.localeCompare(a.created)),
     tasks: tasks.map((record) => ({ id: String(record.id ?? ""), title: text(record, "Title"), status: text(record, "Status") }))
       .filter((task) => task.id).sort((a, b) => Number(a.status === "Done") - Number(b.status === "Done") || a.title.localeCompare(b.title, "he")),

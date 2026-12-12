@@ -414,3 +414,13 @@ button.adm-stat:hover { border-color:#b9cde0; transform:translateY(-2px); }
 .adm-reopen { flex:none; font-size:12px; color:var(--adm-blue); opacity:0; transition:opacity .15s; }
 .adm-task-list li:hover .adm-reopen,.adm-reopen:focus-visible { opacity:1; }
 @media (hover:none) { .adm-reopen { opacity:1; } }
+
+/* Leads who ordered from the shop: a fifth, green column. */
+.adm-board { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.adm-column.is-won { --stage:#1f7a53; background:#e3f4ea; }
+.adm-column.is-replied { background:#f5f8fb; }
+.adm-lead-won { display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:6px 8px; border-radius:8px; background:#e5f5ee; color:#1f7a53 !important; font-size:11.5px; font-weight:600 !important; }
+.adm-lead-won a { color:#1f7a53 !important; font-size:11.5px !important; text-decoration:underline; justify-self:auto !important; }
+@media (max-width:1300px) { .adm-board { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:1100px) { .adm-board { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:760px) { .adm-board { grid-template-columns:1fr; } }
