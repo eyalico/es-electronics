@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { TaskRow } from "../data";
-import { addTask, setTaskDone } from "./actions";
+import { addTask, deleteDoneTasks, setTaskDone } from "./actions";
 
 // Statuses other than Open and Done come from older flows; show them in Hebrew.
 const TAG: Record<string, string> = { "Connection Verified": "החיבור נבדק", "In Progress": "בטיפול" };
@@ -16,6 +16,8 @@ export default function TasksPanel({ tasks }: { tasks: TaskRow[] }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [notice, setNotice] = useState<{ tasks: TaskRow[]; done: boolean } | null>(null);
+  const [doneSelected, setDoneSelected] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const open = rows.filter((task) => task.status !== "Done");
   const done = rows.filter((task) => task.status === "Done");
@@ -46,6 +48,20 @@ export default function TasksPanel({ tasks }: { tasks: TaskRow[] }) {
   };
 
   const chosen = open.filter((task) => selected.includes(task.id));
+  const doneChosen = done.filter((task) => doneSelected.includes(task.id));
+  const pickDone = (id: string) => { setConfirming(false); setDoneSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]); };
+
+  // Deleting cannot be undone, so it takes a second click to confirm.
+  const remove = () => startTransition(async () => {
+    setError(""); setNotice(null); setBusy("delete");
+    const result = await deleteDoneTasks(doneChosen.map((task) => task.id));
+    if (result.ok) {
+      setRows((current) => current.filter((task) => !result.value.includes(task.id)));
+      setDoneSelected((current) => current.filter((id) => !result.value.includes(id)));
+      if (result.value.length < doneChosen.length) setError(`${tasksWord(doneChosen.length - result.value.length)} לא נמחקו. נסו שוב.`);
+    } else setError(result.error);
+    setConfirming(false); setBusy(null);
+  });
 
   return <section className="adm-card adm-tasks">
     <div className="adm-card-head"><div><h2>משימות</h2><p>{open.length} פתוחות · {done.length} הושלמו</p></div></div>
@@ -70,8 +86,19 @@ export default function TasksPanel({ tasks }: { tasks: TaskRow[] }) {
       {task.status !== "Open" && <small className="adm-task-tag">{TAG[task.status] ?? task.status}</small>}
     </li>)}</ul> : <p className="adm-empty">אין משימות פתוחות.</p>}
 
-    {done.length > 0 && <details className="adm-done"><summary>הושלמו ({done.length})</summary><ul className="adm-task-list">{done.map((task) => <li key={task.id} className="is-done">
-      <span className="adm-done-title"><span aria-hidden="true">✓</span> <span>{task.title || "ללא כותרת"}</span></span>
+    {done.length > 0 && <details className="adm-done"><summary>הושלמו ({done.length})</summary>
+      <div className={`adm-task-bar is-history${doneChosen.length ? " is-active" : ""}`}>
+        {doneChosen.length ? <>
+          <span>{confirming ? `למחוק לצמיתות ${tasksWord(doneChosen.length)}? אי אפשר לשחזר.` : doneChosen.length === 1 ? "נבחרה משימה אחת" : `נבחרו ${doneChosen.length} משימות`}</span>
+          {confirming
+            ? <><button type="button" className="adm-delete-button" disabled={pending} onClick={remove}>{busy === "delete" ? "מוחק…" : "כן, למחוק"}</button>
+                <button type="button" className="adm-link-button" disabled={pending} onClick={() => setConfirming(false)}>ביטול</button></>
+            : <><button type="button" className="adm-delete-button" disabled={pending} onClick={() => setConfirming(true)}>מחיקה</button>
+                <button type="button" className="adm-link-button" disabled={pending} onClick={() => setDoneSelected(doneChosen.length === done.length ? [] : done.map((task) => task.id))}>{doneChosen.length === done.length ? "ניקוי הבחירה" : "בחירת הכול"}</button></>}
+        </> : <span id="done-help">סמנו משימות שהושלמו כדי למחוק אותן מההיסטוריה. <button type="button" className="adm-link-button" disabled={pending} onClick={() => setDoneSelected(done.map((task) => task.id))}>בחירת הכול</button></span>}
+      </div>
+      <ul className="adm-task-list">{done.map((task) => <li key={task.id} className={`is-done${doneSelected.includes(task.id) ? " is-picked" : ""}`}>
+      <label className="adm-done-title"><input type="checkbox" checked={doneSelected.includes(task.id)} disabled={pending} onChange={() => pickDone(task.id)} aria-describedby="done-help" /><span aria-hidden="true">✓</span> <span>{task.title || "ללא כותרת"}</span></label>
       <button type="button" className="adm-link-button adm-reopen" disabled={pending} onClick={() => save([task], false)}>{busy === task.id ? "שומר…" : "החזרה לפתוחות"}</button>
     </li>)}</ul></details>}
   </section>;

@@ -49,6 +49,20 @@ export async function updateRecord(table: string, recordId: string, payload: Rec
   return body.data as ErpRecord;
 }
 
+// WF13 deletes records only from the Tasks table.
+export async function deleteRecord(table: string, recordId: string): Promise<void> {
+  const endpoint = process.env.ERP_API_URL;
+  if (!endpoint) throw new Error("שירות הנתונים אינו מוגדר");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" },
+    body: JSON.stringify({ action: "delete", table, recordId }),
+    cache: "no-store",
+  });
+  const body = await response.json() as { success?: boolean; data?: { deleted?: boolean } };
+  if (!response.ok || !body.success || !body.data?.deleted) throw new Error("המחיקה לא בוצעה");
+}
+
 export async function createRecord(table: string, payload: Record<string, unknown>): Promise<ErpRecord> {
   const endpoint = process.env.ERP_API_URL;
   if (!endpoint) throw new Error("שירות הנתונים אינו מוגדר");
