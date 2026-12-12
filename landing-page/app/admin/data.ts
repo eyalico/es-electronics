@@ -90,3 +90,42 @@ export async function loadDashboard(): Promise<Dashboard> {
     updatedAt: new Date().toISOString(),
   };
 }
+
+export type OrderLine = { name: string; quantity: number; unitPrice: number };
+export type OrderRow = {
+  id: string; date: string; status: string; total: number;
+  customer: { name: string; email: string; phone: string };
+  items: OrderLine[];
+  delivery: string;
+  payment: string;
+  invoice: { number: string; status: string; hasPdf: boolean } | null;
+};
+
+export async function loadOrders(): Promise<OrderRow[]> {
+  const [orders, customers, invoices] = await Promise.all(["Orders", "Customers", "Invoices"].map((table) => listRecords(table)));
+  const customerById = new Map(customers.map((record) => [text(record, "CustomerId"), record]));
+  const invoiceByNumber = new Map(invoices.map((record) => [text(record, "InvoiceNumber"), record]));
+
+  return orders.map((order) => {
+    const id = text(order, "OrderId");
+    const customer = customerById.get(text(order, "CustomerId"));
+    let notes: { items?: Array<{ ProductName?: string; Quantity?: number; UnitPrice?: number }>; delivery?: { address?: string; city?: string }; paymentMethod?: string; cardLast4?: string } = {};
+    try { notes = JSON.parse(text(order, "Notes")); } catch { /* Older orders keep plain text notes. */ }
+    const items = Array.isArray(notes.items) && notes.items.length
+      ? notes.items.map((item) => ({ name: String(item.ProductName ?? "מוצר"), quantity: Number(item.Quantity ?? 1), unitPrice: Number(item.UnitPrice ?? 0) }))
+      : text(order, "ProductName") ? [{ name: text(order, "ProductName"), quantity: num(order, "Quantity") || 1, unitPrice: 0 }] : [];
+    // Older orders: INV-WEB-<full id>. Newer orders: INV-<8 characters>.
+    const invoice = invoiceByNumber.get(`INV-${id}`) ?? invoiceByNumber.get(`INV-${id.replace(/^WEB-/, "")}`);
+    return {
+      id,
+      date: text(order, "OrderDate"),
+      status: text(order, "Status"),
+      total: num(order, "Total"),
+      customer: { name: customer ? text(customer, "Name") : "", email: customer ? text(customer, "Email") : "", phone: customer ? text(customer, "Phone") : "" },
+      items,
+      delivery: [notes.delivery?.address, notes.delivery?.city].filter(Boolean).join(", "),
+      payment: notes.paymentMethod ? `${notes.paymentMethod === "Simulated Card" ? "כרטיס אשראי (הדמיה)" : notes.paymentMethod}${notes.cardLast4 ? ` ···· ${notes.cardLast4}` : ""}` : "",
+      invoice: invoice ? { number: text(invoice, "InvoiceNumber"), status: text(invoice, "Status"), hasPdf: text(invoice, "Status") === "Generated" && /^https:\/\/drive\.google\.com\//i.test(text(invoice, "PdfUrl")) } : null,
+    };
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}

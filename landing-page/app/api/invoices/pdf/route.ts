@@ -1,9 +1,10 @@
 import { createHmac } from "node:crypto";
 import { listRecords, signedInEmail } from "../../../account/data";
+import { isAdminEmail } from "../../../admin/data";
 
 const message = (text: string, status: number) => new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
-// Invoice files stay private in Drive; a signed-in customer gets only their own.
+// Invoice files stay private in Drive; a signed-in customer gets only their own, and a manager gets any.
 export async function GET(request: Request) {
   const email = await signedInEmail();
   if (!email) return message("כדי לצפות בחשבונית יש להתחבר לאזור האישי.", 401);
@@ -14,7 +15,8 @@ export async function GET(request: Request) {
   try {
     const [customers, invoices] = await Promise.all([listRecords("Customers"), listRecords("Invoices")]);
     const customerIds = new Set(customers.filter((record) => String(record.fields?.Email ?? "").trim().toLowerCase() === email).map((record) => String(record.fields?.CustomerId ?? "")).filter(Boolean));
-    const invoice = invoices.find((record) => record.fields?.InvoiceNumber === number && customerIds.has(String(record.fields?.CustomerId ?? "")));
+    const admin = isAdminEmail(email);
+    const invoice = invoices.find((record) => record.fields?.InvoiceNumber === number && (admin || customerIds.has(String(record.fields?.CustomerId ?? ""))));
     const pdfUrl = String(invoice?.fields?.PdfUrl ?? "");
     const fileId = pdfUrl.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:uc|open)\?(?:.*&)?id=)([\w-]{20,80})/)?.[1];
     if (!invoice || invoice.fields?.Status !== "Generated" || !fileId) return message("החשבונית לא נמצאה.", 404);
