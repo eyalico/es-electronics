@@ -4,6 +4,22 @@ import { Fragment, useMemo, useState } from "react";
 import type { OrderRow } from "../data";
 
 const money = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
+const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+function dayGroup(date: string): string {
+  if (!date) return "ללא תאריך";
+  const today = todayKey();
+  const yesterday = new Date(Date.now() - 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+  if (date === today) return "היום";
+  if (date === yesterday) return "אתמול";
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
+}
+const STEPS = ["התקבלה", "שולמה", "ירדה מהמלאי", "חשבונית הופקה"];
+function stepOf(order: OrderRow): number {
+  if (order.invoice?.status === "Generated") return 4;
+  if (order.status === "Stock Deducted") return 3;
+  if (order.status === "Paid") return 2;
+  return 1;
+}
 const day = (date: string) => date ? new Date(`${date}T12:00:00Z`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -46,20 +62,27 @@ export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
 
     {shown.length === 0 ? <p className="adm-empty">לא נמצאו הזמנות שמתאימות לחיפוש.</p> : <table className="adm-table adm-orders-table">
       <thead><tr><th>הזמנה</th><th>לקוח</th><th>מוצרים</th><th>תאריך</th><th>סטטוס</th><th className="adm-num">סכום</th><th><span className="adm-sr-only">פרטים</span></th></tr></thead>
-      <tbody>{shown.map((order) => {
+      <tbody>{shown.map((order, index) => {
         const expanded = open === order.id;
+        const group = dayGroup(order.date);
+        const newGroup = index === 0 || dayGroup(shown[index - 1].date) !== group;
+        const groupRows = newGroup ? shown.filter((other) => dayGroup(other.date) === group) : [];
+        const step = stepOf(order);
         const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
         return <Fragment key={order.id}>
-          <tr className={`adm-row${expanded ? " is-open" : ""}`} onClick={() => setOpen(expanded ? null : order.id)}>
+          {newGroup && <tr className="adm-day"><th colSpan={7} scope="rowgroup"><span>{group}</span><small>{groupRows.length} הזמנות · {money.format(groupRows.reduce((sum, other) => sum + other.total, 0))}</small></th></tr>}
+          <tr className={`adm-row${expanded ? " is-open" : ""}${order.status === "Pending Payment" ? " is-waiting" : ""}`} onClick={() => setOpen(expanded ? null : order.id)}>
             <td dir="ltr" className="adm-mono">{order.id}</td>
-            <td><b className="adm-cell-main">{order.customer.name || "לקוח"}</b><small className="adm-cell-sub" dir="ltr">{order.customer.email}</small></td>
+            <td><div className="adm-who"><span aria-hidden="true">{(order.customer.name || "ל").slice(0, 1)}</span><div><b className="adm-cell-main">{order.customer.name || "לקוח"}</b><small className="adm-cell-sub" dir="ltr">{order.customer.email}</small></div></div></td>
             <td><span className="adm-cell-main">{order.items[0]?.name ?? "—"}</span>{order.items.length > 1 && <small className="adm-cell-sub">ועוד {order.items.length - 1}</small>}{order.items.length === 1 && units > 1 && <small className="adm-cell-sub">{units} יחידות</small>}</td>
             <td>{day(order.date)}</td>
             <td><span className={`adm-pill ${STATUS[order.status]?.tone ?? ""}`}>{STATUS[order.status]?.label ?? order.status}</span></td>
             <td className="adm-num">{money.format(order.total)}</td>
             <td><button type="button" className="adm-expand" aria-expanded={expanded} aria-label={`${expanded ? "סגירת" : "פתיחת"} פרטי הזמנה ${order.id}`} onClick={(event) => { event.stopPropagation(); setOpen(expanded ? null : order.id); }}>⌄</button></td>
           </tr>
-          {expanded && <tr className="adm-detail"><td colSpan={7}><div className="adm-detail-grid">
+          {expanded && <tr className="adm-detail"><td colSpan={7}>
+            <ol className="adm-steps" aria-label="מצב ההזמנה">{STEPS.map((label, stepIndex) => <li key={label} className={stepIndex < step ? "is-done" : undefined} aria-current={stepIndex === step - 1 ? "step" : undefined}><i aria-hidden="true">{stepIndex < step ? "✓" : stepIndex + 1}</i>{label}</li>)}</ol>
+            <div className="adm-detail-grid">
             <div><h3>פריטים</h3><ul className="adm-lines">{order.items.map((item, index) => <li key={index}><span>{item.name} × {item.quantity}</span>{item.unitPrice > 0 && <b>{money.format(item.unitPrice * item.quantity)}</b>}</li>)}</ul>
               <p className="adm-lines-total"><span>סה״כ להזמנה</span><b>{money.format(order.total)}</b></p></div>
             <div><h3>לקוח ומשלוח</h3><dl className="adm-facts">
