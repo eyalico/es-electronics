@@ -11,8 +11,6 @@ export default async function LeadsPage() {
   const active = data?.leads.filter((lead) => ACTIVE.includes(stageOf(lead))) ?? [];
   const won = data?.leads.filter((lead) => stageOf(lead) === "Won").length ?? 0;
   const replied = active.filter((lead) => lead.status === "Replied").length;
-  const emailed = data?.leads.filter((lead) => ["Contacted", "Replied", "Won"].includes(lead.status)).length ?? 0;
-  const repliedAll = data?.leads.filter((lead) => lead.status === "Replied").length ?? 0;
   const stale = active.filter((lead) => lead.status !== "Replied" && ageInDays(lead.created) >= STALE_DAYS).length;
   const offPath = data?.leads.filter((lead) => lead.status === "Duplicate" || lead.status === "Missing Data").length ?? 0;
 
@@ -25,7 +23,7 @@ export default async function LeadsPage() {
     {data ? <>
       <section className="adm-stats" aria-label="סיכום לידים">
         <div className="adm-stat is-main"><span>שיעור המרה</span><b>{active.length + won ? `${Math.round((won / (active.length + won)) * 100)}%` : "—"}</b><small>{won} מתוך {active.length + won} לידים הזמינו מהחנות</small></div>
-        <div className="adm-stat"><span>שיעור מענה</span><b>{emailed ? `${Math.round((repliedAll / emailed) * 100)}%` : "—"}</b><small>{repliedAll} השיבו מתוך {emailed} שקיבלו מייל</small></div>
+        <div className="adm-stat"><span>לידים בתהליך</span><b>{active.length}</b><small>מתוך {data.leads.length} פניות מהאתר</small></div>
         <div className={`adm-stat${stale ? " is-warn" : ""}`}><span>מחכים מעל {STALE_DAYS} ימים</span><b>{stale}</b><small>{stale ? "מסומנים בכתום בלוח" : "אין עיכובים"}</small></div>
         <div className="adm-stat"><span>מחוץ למסלול</span><b>{offPath}</b><small>כפולים או חסרי פרטים</small></div>
       </section>

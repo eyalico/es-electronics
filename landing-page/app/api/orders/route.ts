@@ -49,6 +49,26 @@ async function deductStock(orderRecordId: string, orderId: string, items: OrderI
   }
 }
 
+// Leads still in the sales flow. Duplicates and leads missing data are left as they are.
+const OPEN_LEAD = ["New", "Ready", "Contacted", "Replied"];
+
+// A lead who orders becomes "Won", so the sales emails (WF3/WF4a) and the AI replies (WF4b) stop for them.
+// Best effort: the order never fails because of this.
+async function markLeadWon(email: string): Promise<void> {
+  try {
+    const endpoint = apiUrl();
+    if (!endpoint) return;
+    const leads = await listRecords("Leads");
+    const open = leads.filter((record) => String(record.fields?.Email ?? "").trim().toLowerCase() === email && OPEN_LEAD.includes(String(record.fields?.Status ?? "")));
+    await Promise.all(open.map((record) => fetch(endpoint, {
+      method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+      body: JSON.stringify({ action: "update", table: "Leads", recordId: record.id, payload: { Status: "Won" } }),
+    })));
+  } catch {
+    // The leads screen still shows the purchase by matching emails.
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json() as { checkoutId?: unknown; customer?: Record<string, unknown>; payment?: Record<string, unknown>; items?: Array<Record<string, unknown>>; total?: unknown };
@@ -139,6 +159,8 @@ export async function POST(request: Request) {
         ...(orderItems.length === 1 ? { ProductName: orderItems[0].productName, Quantity: orderItems[0].quantity } : {}),
       }) as ErpRecord;
     }
+
+    await markLeadWon(email);
 
     let stockDeducted = orderRecord.fields?.Status === "Stock Deducted";
     if (isSimulatedPaid && !stockDeducted) {
