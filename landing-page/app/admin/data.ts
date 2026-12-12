@@ -174,3 +174,18 @@ export async function loadInvoices(): Promise<InvoiceRow[]> {
     };
   }).filter((row) => row.number).sort((a, b) => b.created.localeCompare(a.created));
 }
+
+export type LeadRow = { id: string; name: string; email: string; company: string; type: string; product: string; status: string; created: string };
+export type TaskRow = { id: string; title: string; status: string };
+
+export async function loadLeadsAndTasks(): Promise<{ leads: LeadRow[]; tasks: TaskRow[] }> {
+  const [leads, tasks] = await Promise.all(["Leads", "Tasks"].map((table) => listRecords(table)));
+  return {
+    leads: leads.map((record) => ({
+      id: String(record.id ?? ""), name: text(record, "Name"), email: text(record, "Email"), company: text(record, "Company"),
+      type: text(record, "CustomerType"), product: text(record, "InterestedProduct"), status: text(record, "Status"), created: text(record, "Created"),
+    })).sort((a, b) => b.created.localeCompare(a.created)),
+    tasks: tasks.map((record) => ({ id: String(record.id ?? ""), title: text(record, "Title"), status: text(record, "Status") }))
+      .filter((task) => task.id).sort((a, b) => Number(a.status === "Done") - Number(b.status === "Done") || a.title.localeCompare(b.title, "he")),
+  };
+}

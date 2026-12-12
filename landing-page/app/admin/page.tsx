@@ -49,7 +49,7 @@ export default async function AdminPage() {
           </section>
 
           <section className="adm-card">
-            <div className="adm-card-head"><div><h2>לידים אחרונים</h2><p>פניות פעילות מהאתר</p></div></div>
+            <div className="adm-card-head"><div><h2>לידים אחרונים</h2><p>פניות פעילות מהאתר</p></div><a className="adm-more" href="/admin/leads">לכל הלידים ←</a></div>
             {data.leads.latest.length === 0 ? <p className="adm-empty">אין לידים פעילים</p> : <ul className="adm-leads">{data.leads.latest.map((lead, index) => <li key={`${lead.name}-${index}`}><span aria-hidden="true">{lead.name.slice(0, 1)}</span><div><b>{lead.name || "ללא שם"}</b><small>{lead.product || "ללא מוצר"} · {dayLabel(lead.created)}</small></div><em>{LEAD_STATUS[lead.status] ?? lead.status}</em></li>)}</ul>}
           </section>
         </div>

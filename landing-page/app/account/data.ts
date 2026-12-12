@@ -48,3 +48,17 @@ export async function updateRecord(table: string, recordId: string, payload: Rec
   if (!response.ok || !body.success || !body.data) throw new Error("העדכון לא נשמר");
   return body.data as ErpRecord;
 }
+
+export async function createRecord(table: string, payload: Record<string, unknown>): Promise<ErpRecord> {
+  const endpoint = process.env.ERP_API_URL;
+  if (!endpoint) throw new Error("שירות הנתונים אינו מוגדר");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" },
+    body: JSON.stringify({ action: "create", table, payload }),
+    cache: "no-store",
+  });
+  const body = await response.json() as { success?: boolean; data?: unknown };
+  if (!response.ok || !body.success || !body.data) throw new Error("הרשומה לא נשמרה");
+  return body.data as ErpRecord;
+}

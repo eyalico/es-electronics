@@ -208,3 +208,50 @@
   .adm-kpis-3 { grid-template-columns:1fr; }
   .adm-invoices-table th:nth-child(3),.adm-invoices-table td:nth-child(3),.adm-invoices-table th:nth-child(5),.adm-invoices-table td:nth-child(5),.adm-invoices-table th:nth-child(6),.adm-invoices-table td:nth-child(6) { display:none; }
 }
+
+/* Leads and tasks screen */
+.adm-link-button { border:0; background:none; cursor:pointer; font:inherit; padding:0; }
+.adm-pipeline { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:0; border:1px solid var(--adm-line); border-radius:14px; overflow:hidden; }
+.adm-pipeline li + li { border-inline-start:1px solid var(--adm-line); }
+.adm-pipeline button { width:100%; height:100%; display:grid; gap:2px; text-align:start; padding:14px 16px; border:0; background:#fff; cursor:pointer; font:inherit; color:var(--adm-ink); position:relative; }
+.adm-pipeline button:hover { background:#f7fafd; }
+.adm-pipeline button.is-on { background:#eaf4fd; box-shadow:inset 0 -3px 0 var(--adm-blue); }
+.adm-pipeline strong { font-size:26px; line-height:1; font-variant-numeric:tabular-nums; }
+.adm-pipeline span { font-size:13px; font-weight:700; margin-top:4px; }
+.adm-pipeline small { font-size:11px; color:var(--adm-muted); }
+.adm-pipeline li:not(:last-child) button::after { content:"←"; position:absolute; inset-inline-end:10px; top:14px; color:#b8c7d6; font-size:14px; }
+.adm-side-stages { margin:12px 0 4px; }
+.adm-lead-list { list-style:none; margin:10px 0 0; padding:0; }
+.adm-lead-list li { display:flex; align-items:center; gap:14px; padding:13px 4px; border-bottom:1px solid #f0f4f8; }
+.adm-lead-list li:last-child { border-bottom:0; }
+.adm-avatar { width:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:12px; background:#e6f2fc; color:var(--adm-blue); font-weight:800; }
+.adm-lead-main { flex:1; min-width:0; display:grid; gap:2px; font-size:12px; color:var(--adm-muted); }
+.adm-lead-main b { font-size:14px; color:var(--adm-ink); }
+.adm-lead-main b small { font-weight:500; color:var(--adm-muted); font-size:12px; }
+.adm-lead-main a { color:var(--adm-blue); justify-self:start; }
+.adm-ltr { unicode-bidi:plaintext; }
+.adm-lead-side { display:grid; justify-items:end; gap:4px; flex:none; }
+.adm-lead-side small { font-size:11px; color:var(--adm-muted); }
+.adm-stage-new { background:#eef3f8; color:#3d5066; }
+.adm-stage-ready { background:#e6f2fc; color:#0b55a2; }
+.adm-stage-contacted { background:#f0ebfb; color:#5b3fb0; }
+.adm-stage-duplicate,.adm-stage-missing-data { background:#f3f4f6; color:#6b7280; }
+.adm-task-form { display:flex; gap:8px; margin-bottom:12px; }
+.adm-task-form input { flex:1; min-width:0; border:1px solid var(--adm-line); border-radius:10px; padding:9px 12px; font:inherit; font-size:14px; background:#f8fbfe; }
+.adm-task-form input:focus { outline:0; border-color:#7cc7f5; box-shadow:0 0 0 3px #7cc7f533; background:#fff; }
+.adm-task-list { list-style:none; margin:0; padding:0; }
+.adm-task-list li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 2px; border-bottom:1px solid #f0f4f8; font-size:14px; }
+.adm-task-list label { display:flex; align-items:flex-start; gap:10px; cursor:pointer; min-width:0; }
+.adm-task-list input { width:17px; height:17px; margin:2px 0 0; accent-color:var(--adm-blue); flex:none; cursor:pointer; }
+.adm-task-list .is-done span { color:var(--adm-muted); text-decoration:line-through; }
+.adm-task-list small { font-size:11px; color:var(--adm-muted); flex:none; }
+.adm-task-tag { padding:2px 8px; border-radius:99px; background:#eef3f8; }
+.adm-done { margin-top:12px; }
+.adm-done summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--adm-muted); padding:6px 0; }
+@media (max-width:760px) {
+  .adm-pipeline { grid-template-columns:1fr 1fr; }
+  .adm-pipeline li:nth-child(3) { border-inline-start:0; }
+  .adm-pipeline li:nth-child(n+3) { border-top:1px solid var(--adm-line); }
+  .adm-pipeline button::after { display:none; }
+}
+.adm-task-list label span { unicode-bidi:plaintext; text-align:right; }
