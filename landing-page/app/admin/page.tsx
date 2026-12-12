@@ -40,7 +40,7 @@ export default async function AdminPage() {
           </article>
           <Kpi label="הזמנות השבוע" value={count.format(data.orders.week)} delta={<Delta now={data.orders.week} prev={data.orders.prevWeek} />} note={`${count.format(data.orders.open)} ממתינות לתשלום`} href="/admin/orders" />
           <Kpi label="לידים פעילים" value={count.format(data.leads.active)} note={`${count.format(data.leads.fresh)} חדשים · ${count.format(data.leads.total)} בסך הכול`} href="/admin/leads" />
-          <Kpi label="משימות פתוחות" value={count.format(data.tasks.open)} note={`${count.format(data.tasks.done)} מתוך ${count.format(data.tasks.total)} הושלמו`} href="/admin/leads" />
+          <Kpi label="משימות פתוחות" value={count.format(data.tasks.open)} note={`${count.format(data.tasks.done)} מתוך ${count.format(data.tasks.total)} הושלמו`} href="/admin/tasks" />
         </section>
 
         <div className="adm-grid">
@@ -81,7 +81,7 @@ function needsAttention(data: Dashboard): Attention[] {
     { label: "מוצרים במלאי נמוך", count: data.stock.low.length, href: "/admin/products", tone: "warning" },
     { label: data.orders.open === 1 ? "הזמנה ממתינה לתשלום" : "הזמנות ממתינות לתשלום", count: data.orders.open, href: "/admin/orders", tone: "warning" },
     { label: data.leads.fresh === 1 ? "ליד חדש" : "לידים חדשים", count: data.leads.fresh, href: "/admin/leads", tone: "info" },
-    { label: data.tasks.open === 1 ? "משימה פתוחה" : "משימות פתוחות", count: data.tasks.open, href: "/admin/leads", tone: "info" },
+    { label: data.tasks.open === 1 ? "משימה פתוחה" : "משימות פתוחות", count: data.tasks.open, href: "/admin/tasks", tone: "info" },
   ];
   return items.filter((item) => item.count > 0);
 }
