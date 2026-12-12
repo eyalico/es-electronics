@@ -108,12 +108,29 @@ export type OrderRow = {
   delivery: string;
   payment: string;
   invoice: { number: string; status: string; hasPdf: boolean } | null;
+  // "lead": the buyer left details in the site form before this order. "direct": bought without that.
+  source: "lead" | "direct";
+  leadName: string;
 };
 
 export async function loadOrders(): Promise<OrderRow[]> {
-  const [orders, customers, invoices] = await Promise.all(["Orders", "Customers", "Invoices"].map((table) => listRecords(table)));
+  const [orders, customers, invoices, leads] = await Promise.all(["Orders", "Customers", "Invoices", "Leads"].map((table) => listRecords(table)));
   const customerById = new Map(customers.map((record) => [text(record, "CustomerId"), record]));
+  // The earliest lead for each email: orders on or after that day came through the lead.
+  const leadByEmail = new Map<string, { name: string; day: string }>();
+  for (const lead of leads) {
+    const email = text(lead, "Email").trim().toLowerCase();
+    if (!email || text(lead, "Status") === "Missing Data") continue;
+    const day = localDay(text(lead, "Created"));
+    const known = leadByEmail.get(email);
+    if (!known || day < known.day) leadByEmail.set(email, { name: text(lead, "Name"), day });
+  }
   const invoiceByNumber = new Map(invoices.map((record) => [text(record, "InvoiceNumber"), record]));
+
+  const sourceOf = (email: string, date: string): { source: "lead" | "direct"; leadName: string } => {
+    const lead = leadByEmail.get(email.trim().toLowerCase());
+    return lead && date >= lead.day ? { source: "lead", leadName: lead.name } : { source: "direct", leadName: "" };
+  };
 
   return orders.map((order) => {
     const id = text(order, "OrderId");
@@ -131,6 +148,7 @@ export async function loadOrders(): Promise<OrderRow[]> {
       status: text(order, "Status"),
       total: num(order, "Total"),
       customer: { name: customer ? text(customer, "Name") : "", email: customer ? text(customer, "Email") : "", phone: customer ? text(customer, "Phone") : "" },
+      ...sourceOf(customer ? text(customer, "Email") : "", text(order, "OrderDate")),
       items,
       delivery: [notes.delivery?.address, notes.delivery?.city].filter(Boolean).join(", "),
       payment: notes.paymentMethod ? `${notes.paymentMethod === "Simulated Card" ? "כרטיס אשראי (הדמיה)" : notes.paymentMethod}${notes.cardLast4 ? ` ···· ${notes.cardLast4}` : ""}` : "",

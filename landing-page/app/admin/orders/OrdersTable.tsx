@@ -32,6 +32,7 @@ const INVOICE_STATUS: Record<string, string> = { Generated: "הופקה", Ready:
 export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
+  const [source, setSource] = useState<"all" | "lead" | "direct">("all");
   const [open, setOpen] = useState<string | null>(null);
 
   const statuses = useMemo(() => {
@@ -44,10 +45,12 @@ export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return orders.filter((order) => {
       if (status !== "all" && order.status !== status) return false;
+      if (source !== "all" && order.source !== source) return false;
       const haystack = [order.id, order.customer.name, order.customer.email, order.customer.phone, order.invoice?.number, ...order.items.map((item) => item.name)].join(" ").toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
-  }, [orders, query, status]);
+  }, [orders, query, status, source]);
+  const leadCount = orders.filter((order) => order.source === "lead").length;
 
   return <section className="adm-card adm-orders">
     <div className="adm-toolbar">
@@ -56,6 +59,9 @@ export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
       <div className="adm-filters" role="group" aria-label="סינון לפי סטטוס">
         <button type="button" className={status === "all" ? "is-on" : undefined} aria-pressed={status === "all"} onClick={() => setStatus("all")}>הכול <b>{orders.length}</b></button>
         {statuses.map(([value, total]) => <button type="button" key={value} className={status === value ? "is-on" : undefined} aria-pressed={status === value} onClick={() => setStatus(value)}>{STATUS[value]?.label ?? value} <b>{total}</b></button>)}
+      </div>
+      <div className="adm-filters" role="group" aria-label="סינון לפי מקור ההזמנה">
+        {([["all", "כל המקורות", orders.length], ["lead", "מליד", leadCount], ["direct", "ישירה", orders.length - leadCount]] as const).map(([value, label, total]) => <button type="button" key={value} className={source === value ? "is-on" : undefined} aria-pressed={source === value} onClick={() => setSource(value)}>{label} <b>{total}</b></button>)}
       </div>
     </div>
     <p className="adm-summary" aria-live="polite">{shown.length} הזמנות · סה״כ {money.format(shown.reduce((sum, order) => sum + order.total, 0))}</p>
@@ -73,7 +79,7 @@ export default function OrdersTable({ orders }: { orders: OrderRow[] }) {
           {newGroup && <tr className="adm-day"><th colSpan={7} scope="rowgroup"><span>{group}</span><small>{groupRows.length} הזמנות · {money.format(groupRows.reduce((sum, other) => sum + other.total, 0))}</small></th></tr>}
           <tr className={`adm-row${expanded ? " is-open" : ""}${order.status === "Pending Payment" ? " is-waiting" : ""}`} onClick={() => setOpen(expanded ? null : order.id)}>
             <td dir="ltr" className="adm-mono">{order.id}</td>
-            <td><div className="adm-who"><span aria-hidden="true">{(order.customer.name || "ל").slice(0, 1)}</span><div><b className="adm-cell-main">{order.customer.name || "לקוח"}</b><small className="adm-cell-sub" dir="ltr">{order.customer.email}</small></div></div></td>
+            <td><div className="adm-who"><span aria-hidden="true">{(order.customer.name || "ל").slice(0, 1)}</span><div><b className="adm-cell-main">{order.customer.name || "לקוח"}{order.source === "lead" && <span className="adm-source-tag" title={order.leadName ? `השאיר פרטים בטופס בשם ${order.leadName}` : "השאיר פרטים בטופס"}>מליד</span>}</b><small className="adm-cell-sub" dir="ltr">{order.customer.email}</small></div></div></td>
             <td><span className="adm-cell-main">{order.items[0]?.name ?? "—"}</span>{order.items.length > 1 && <small className="adm-cell-sub">ועוד {order.items.length - 1}</small>}{order.items.length === 1 && units > 1 && <small className="adm-cell-sub">{units} יחידות</small>}</td>
             <td>{day(order.date)}</td>
             <td><span className={`adm-pill ${STATUS[order.status]?.tone ?? ""}`}>{STATUS[order.status]?.label ?? order.status}</span></td>
