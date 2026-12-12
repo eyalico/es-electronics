@@ -146,3 +146,31 @@ export async function loadProducts(): Promise<ProductRow[]> {
 }
 
 export const LOW_STOCK_LIMIT = LOW_STOCK_MAX;
+
+export type InvoiceRow = { number: string; created: string; customer: string; email: string; amount: number; vat: number; total: number; status: string; payment: string; hasPdf: boolean; orderId: string };
+
+export async function loadInvoices(): Promise<InvoiceRow[]> {
+  const [invoices, customers, orders] = await Promise.all(["Invoices", "Customers", "Orders"].map((table) => listRecords(table)));
+  const customerById = new Map(customers.map((record) => [text(record, "CustomerId"), record]));
+  const orderIds = new Set(orders.map((record) => text(record, "OrderId")));
+  return invoices.map((record) => {
+    const number = text(record, "InvoiceNumber");
+    const customer = customerById.get(text(record, "CustomerId"));
+    // INV-WEB-<id> or INV-<id> both point back to order WEB-<id>.
+    const bare = number.replace(/^INV-/, "");
+    const orderId = orderIds.has(bare) ? bare : orderIds.has(`WEB-${bare}`) ? `WEB-${bare}` : "";
+    return {
+      number,
+      created: text(record, "Created"),
+      customer: text(record, "PayerName") || (customer ? text(customer, "Name") : ""),
+      email: customer ? text(customer, "Email") : "",
+      amount: num(record, "Amount"),
+      vat: num(record, "VatAmount"),
+      total: num(record, "Total"),
+      status: text(record, "Status"),
+      payment: text(record, "PaymentStatus"),
+      hasPdf: text(record, "Status") === "Generated" && /^https:\/\/drive\.google\.com\//i.test(text(record, "PdfUrl")),
+      orderId,
+    };
+  }).filter((row) => row.number).sort((a, b) => b.created.localeCompare(a.created));
+}

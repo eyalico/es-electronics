@@ -195,3 +195,16 @@
   .adm-stepper > button:not(.adm-save):not(.adm-cancel) { width:28px; }
   .adm-stepper input { width:44px; }
 }
+
+/* Invoices screen */
+.adm-kpis-3 { grid-template-columns:repeat(3,1fr); }
+.adm-kpis-3 .adm-kpi strong { font-size:28px; }
+.adm-light { color:var(--adm-muted); font-weight:500 !important; }
+.adm-pdf { display:inline-block; padding:5px 11px; border-radius:9px; background:#e6f2fc; color:var(--adm-blue); font-size:12px; font-weight:700; white-space:nowrap; }
+.adm-pdf:hover { background:#d4e9fa; }
+.adm-invoices-table .adm-toolbar + * { margin-top:14px; }
+.adm-invoices-table { margin-top:14px; }
+@media (max-width:760px) {
+  .adm-kpis-3 { grid-template-columns:1fr; }
+  .adm-invoices-table th:nth-child(3),.adm-invoices-table td:nth-child(3),.adm-invoices-table th:nth-child(5),.adm-invoices-table td:nth-child(5),.adm-invoices-table th:nth-child(6),.adm-invoices-table td:nth-child(6) { display:none; }
+}
