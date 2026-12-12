@@ -182,7 +182,7 @@
             {
               "id": "body",
               "name": "body",
-              "value": "={{ ($json.text.split('תוכן:')[1] || $json.text).replace(/(https?:\\/\\/|www\\.)\\S+/gi, '').trim() }}",
+              "value": "={{ ($json.text.split('תוכן:')[1] || $json.text).replace(/(https?:\\/\\/|www\\.)\\S+/gi, '').trim() + (String($('Select One Lead').item.json.fields.InterestedProduct || '').trim() ? '\\n\\nלצפייה במוצר ולהזמנה באתר:\\nhttps://es-electronics-erp.vercel.app/?product=' + encodeURIComponent(String($('Select One Lead').item.json.fields.InterestedProduct).trim()) + '#catalog' : '\\n\\nלקטלוג המלא ולהזמנה באתר:\\nhttps://es-electronics-erp.vercel.app/#catalog') }}",
               "type": "string"
             },
             {
@@ -316,7 +316,8 @@
           "id": "XNV40cXxV1bTxYsI",
           "name": "Gmail ERP - <email>"
         }
-      }
+      },
+      "webhookId": "d3787611-46fe-44d3-a607-1ce9e142abff"
     },
     {
       "id": "b44029d3-b75c-406f-81d4-74f65b0b4289",

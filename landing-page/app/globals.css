@@ -219,3 +219,6 @@ nav { display:flex; align-items:center; gap:30px; color:var(--muted); font-size:
 .order-success .order-success-details { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
 .order-success .button { width:100%; justify-content:center; padding:14px 22px; border:0; cursor:pointer; }
 .order-success .checkout-account-link { margin-top:8px; }
+
+/* The product a sales email linked to. */
+.product-card.is-linked { border:2px solid #1f6fb2; box-shadow:0 0 0 5px #1f6fb21f, 0 18px 38px #18578714; scroll-margin-top:110px; }

@@ -49,8 +49,8 @@ async function deductStock(orderRecordId: string, orderId: string, items: OrderI
   }
 }
 
-// Leads still in the sales flow. Duplicates and leads missing data are left as they are.
-const OPEN_LEAD = ["New", "Ready", "Contacted", "Replied"];
+// Leads that may still buy, closed ones included. Duplicates and leads missing data are left as they are.
+const OPEN_LEAD = ["New", "Ready", "Contacted", "Followed Up", "Replied", "Closed"];
 
 // A lead who orders becomes "Won", so the sales emails (WF3/WF4a) and the AI replies (WF4b) stop for them.
 // Best effort: the order never fails because of this.

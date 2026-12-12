@@ -154,6 +154,7 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [productsStatus, setProductsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [activeCategory, setActiveCategory] = useState("הכול");
+  const [linkedProductId, setLinkedProductId] = useState<string | null>(null);
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
   const [accessibility, setAccessibility] = useState<AccessibilitySettings>(initialAccessibility);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -182,6 +183,18 @@ export default function Home() {
       });
     return () => { cancelled = true; };
   }, []);
+
+  // Sales emails link to /?product=<name>#catalog: show that product and scroll to it.
+  useEffect(() => {
+    if (productsStatus !== "ready") return;
+    const wanted = new URLSearchParams(window.location.search).get("product")?.trim().toLowerCase();
+    if (!wanted) return;
+    const product = products.find((item) => item.name.trim().toLowerCase() === wanted);
+    if (!product) return;
+    setActiveCategory("הכול");
+    setLinkedProductId(product.id);
+    window.requestAnimationFrame(() => document.getElementById(`product-${product.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }, [productsStatus, products]);
 
   useEffect(() => {
     let cancelled = false;
@@ -457,7 +470,7 @@ export default function Home() {
           </div>
           <div className="product-grid">
             {visibleProducts.map((product) => (
-              <article className="product-card" key={product.id}>
+              <article className={product.id === linkedProductId ? "product-card is-linked" : "product-card"} id={`product-${product.id}`} key={product.id}>
                 <div className="product-image-wrap">
                   <a className="product-image-link" href="#contact" aria-label={`קבלת פרטים על ${product.name}`} onClick={() => selectProduct(product.name)}>
                     <img

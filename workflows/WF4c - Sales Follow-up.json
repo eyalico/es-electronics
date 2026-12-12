@@ -1,0 +1,400 @@
+{
+  "id": "wf4cFollowUp0001",
+  "name": "WF4c - Sales Follow-up",
+  "nodes": [
+    {
+      "id": "67bbdf36-e284-43a7-8354-a363aa555897",
+      "name": "Start Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fb56f7f9-b4d6-4c21-92e6-98bd224ef66d",
+      "name": "Every Day 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f5fcb99a-c54e-457e-b384-b80003d09371",
+      "name": "Get Leads To Remind",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "AND({Status}='Contacted', IS_BEFORE(LAST_MODIFIED_TIME({Status}), DATEADD(NOW(), -3, 'days')))",
+        "returnAll": false,
+        "limit": 20,
+        "options": {
+          "fields": [
+            "Name",
+            "Email",
+            "Status",
+            "InterestedProduct"
+          ]
+        }
+      }
+    },
+    {
+      "id": "5ce5a831-92d2-4860-858d-8c13ea88a4f1",
+      "name": "Build Reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// A short, fixed reminder: no AI, so nothing can be invented. The name comes from a public form, so it is trimmed.\nconst out = [];\n$input.all().forEach((item, i) => {\nconst f = item.json.fields || item.json;\nconst email = String(f.Email || '').trim();\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return;\nconst name = String(f.Name || '').replace(/[\\r\\n<>]/g, ' ').trim().slice(0, 60);\nconst product = String(f.InterestedProduct || '').replace(/[\\r\\n<>]/g, ' ').trim().slice(0, 80);\nconst link = product ? 'https://es-electronics-erp.vercel.app/?product=' + encodeURIComponent(product) + '#catalog' : 'https://es-electronics-erp.vercel.app/#catalog';\nconst body = [\n  name ? 'שלום ' + name + ',' : 'שלום,',\n  '',\n  'רצינו לוודא שהמייל הקודם שלנו הגיע אליך.' + (product ? ' אם ' + product + ' עדיין מעניין אותך, נשמח לעזור.' : ' נשמח לעזור בבחירת המוצר המתאים.'),\n  'אפשר פשוט להשיב למייל הזה עם כל שאלה, ונחזור אליך.',\n  '',\n  product ? 'לצפייה במוצר ולהזמנה באתר:' : 'לקטלוג המלא ולהזמנה באתר:',\n  link,\n  '',\n  'בברכה,',\n  'צוות ES Electronics',\n].join('\\n');\nout.push({ pairedItem: { item: i }, json: { leadId: item.json.id, email, subject: product ? product + ' – אפשר לעזור?' : 'אפשר לעזור? – ES Electronics', body } });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "b467abb1-677c-4c43-91a6-4d26e080954c",
+      "name": "Send Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        100
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ES Electronics"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "XNV40cXxV1bTxYsI",
+          "name": "Gmail ERP - <email>"
+        }
+      }
+    },
+    {
+      "id": "37d16f6d-ccc1-4941-86d3-02c43ffca207",
+      "name": "Set Lead Followed Up",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('Build Reminder').item.json.leadId }}",
+            "Status": "Followed Up"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      }
+    },
+    {
+      "id": "dd949776-40a3-4669-b657-8060aa70b191",
+      "name": "Get Leads To Close",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "AND({Status}='Followed Up', IS_BEFORE(LAST_MODIFIED_TIME({Status}), DATEADD(NOW(), -4, 'days')))",
+        "returnAll": false,
+        "limit": 20,
+        "options": {
+          "fields": [
+            "Name",
+            "Email",
+            "Status",
+            "InterestedProduct"
+          ]
+        }
+      }
+    },
+    {
+      "id": "b24e7b3d-d5f1-4cb6-b5e7-2403d492d3fd",
+      "name": "Set Lead Closed",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        300
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblF9si7jJShWCGmC",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $json.id }}",
+            "Status": "Closed"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      }
+    },
+    {
+      "id": "de4065f3-5d91-4be9-afe4-3ef93a092e56",
+      "name": "Note - WF4c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -200
+      ],
+      "parameters": {
+        "content": "## WF4c – תזכורת וסגירה\nכל יום ב-10:00: ליד שקיבל מייל מכירה (Contacted) ולא ענה 3 ימים מקבל תזכורת קצרה וקבועה עם קישור למוצר, ומסומן Followed Up. אם גם אחרי 4 ימים נוספים לא ענה, הוא מסומן Closed (לא רלוונטי) בלי מייל. ליד שעונה עובר ל-WF4b, וליד שמזמין באתר מסומן Won.",
+        "height": 220,
+        "width": 520
+      }
+    }
+  ],
+  "connections": {
+    "Start Manually": {
+      "main": [
+        [
+          {
+            "node": "Get Leads To Remind",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Leads To Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Day 10:00": {
+      "main": [
+        [
+          {
+            "node": "Get Leads To Remind",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Leads To Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Leads To Remind": {
+      "main": [
+        [
+          {
+            "node": "Build Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reminder": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reminder": {
+      "main": [
+        [
+          {
+            "node": "Set Lead Followed Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Leads To Close": {
+      "main": [
+        [
+          {
+            "node": "Set Lead Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  },
+  "active": true
+}

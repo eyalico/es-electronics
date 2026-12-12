@@ -12,7 +12,7 @@ export default async function LeadsPage() {
   const won = data?.leads.filter((lead) => stageOf(lead) === "Won").length ?? 0;
   const replied = active.filter((lead) => lead.status === "Replied").length;
   const stale = active.filter((lead) => lead.status !== "Replied" && ageInDays(lead.created) >= STALE_DAYS).length;
-  const offPath = data?.leads.filter((lead) => lead.status === "Duplicate" || lead.status === "Missing Data").length ?? 0;
+  const offPath = data?.leads.filter((lead) => ["Duplicate", "Missing Data", "Closed"].includes(stageOf(lead))).length ?? 0;
 
   return <>
     <header className="adm-head">
@@ -25,7 +25,7 @@ export default async function LeadsPage() {
         <div className="adm-stat is-main"><span>שיעור המרה</span><b>{active.length + won ? `${Math.round((won / (active.length + won)) * 100)}%` : "—"}</b><small>{won} מתוך {active.length + won} לידים הזמינו מהחנות</small></div>
         <div className="adm-stat"><span>לידים בתהליך</span><b>{active.length}</b><small>מתוך {data.leads.length} פניות מהאתר</small></div>
         <div className={`adm-stat${stale ? " is-warn" : ""}`}><span>מחכים מעל {STALE_DAYS} ימים</span><b>{stale}</b><small>{stale ? "מסומנים בכתום בלוח" : "אין עיכובים"}</small></div>
-        <div className="adm-stat"><span>מחוץ למסלול</span><b>{offPath}</b><small>כפולים או חסרי פרטים</small></div>
+        <div className="adm-stat"><span>מחוץ למסלול</span><b>{offPath}</b><small>כפולים, חסרי פרטים או שנסגרו</small></div>
       </section>
       <LeadsBoard leads={data.leads} />
     </> : <section className="adm-card adm-error" role="alert"><h2>לא הצלחנו לטעון לידים</h2><p>שרת האוטומציות לא ענה. בדקו שהשרת פעיל ונסו לרענן את הדף.</p></section>}

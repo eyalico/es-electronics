@@ -10,7 +10,7 @@ const PIPELINE = [
   { key: "Replied", label: "השיב", hint: "ענה למייל, וה-AI השיב לו" },
   { key: "Won", label: "רכש", hint: "הזמין מהחנות אחרי הפנייה" },
 ];
-const SIDE = [{ key: "Duplicate", label: "כפולים" }, { key: "Missing Data", label: "חסרים פרטים" }];
+const SIDE = [{ key: "Duplicate", label: "כפולים" }, { key: "Missing Data", label: "חסרים פרטים" }, { key: "Closed", label: "נסגרו בלי מענה" }];
 const money = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
 const shortDay = (value: string) => value ? new Date(`${value}T12:00:00Z`).toLocaleDateString("he-IL", { day: "numeric", month: "short" }) : "";
 const TYPE: Record<string, string> = { Private: "פרטי", Business: "עסקי", B2C: "פרטי", B2B: "עסקי" };
@@ -45,6 +45,7 @@ function LeadCard({ lead, waiting = false, tag }: { lead: LeadRow; waiting?: boo
     <p className="adm-ltr">{lead.product || "ללא מוצר"}</p>
     <div className="adm-lead-meta">
       {tag ? <span className="adm-chip">{tag}</span> : lead.type && <span className="adm-chip">{TYPE[lead.type] ?? lead.type}</span>}
+      {lead.status === "Followed Up" && !lead.purchase && <span className="adm-chip is-reminded">נשלחה תזכורת</span>}
       <span className={stale ? "adm-chip is-stale" : "adm-age"}>{stale ? `ממתין ${days} ימים` : ageLabel(days)}</span>
     </div>
     {lead.purchase && <p className="adm-lead-won"><span aria-hidden="true">✓</span> הזמנה <a href="/admin/orders" dir="ltr">{lead.purchase.orderId}</a> · {money.format(lead.purchase.total)} · {shortDay(lead.purchase.date)}</p>}

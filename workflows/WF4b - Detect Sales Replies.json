@@ -58,14 +58,15 @@
           "value": "tblF9si7jJShWCGmC",
           "cachedResultName": "Leads"
         },
-        "filterByFormula": "OR({Status}='Contacted',{Status}='Replied')",
+        "filterByFormula": "OR({Status}='Contacted',{Status}='Followed Up',{Status}='Replied')",
         "returnAll": false,
         "limit": 40,
         "options": {
           "fields": [
             "Name",
             "Email",
-            "Status"
+            "Status",
+            "InterestedProduct"
           ]
         },
         "sort": {
@@ -136,7 +137,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "// Keeps only real replies from known leads and removes the quoted earlier email.\nconst leads = new Map();\nfor (const item of $('Get Active Leads').all()) {\n  const f = item.json.fields || item.json;\n  const email = String(f.Email || '').trim().toLowerCase();\n  if (email && !leads.has(email)) leads.set(email, { id: item.json.id, name: String(f.Name || '').trim() });\n}\nconst quoteStart = /^(>|-{2,}\\s*Original Message|On .+wrote:?\\s*$|.*\\bwrote:\\s*$|.*<[^>]+@[^>]+>.*:\\s*$|‫?בתאריך .+|From:\\s|מאת:\\s|_{5,}|-{5,}|Sent from|Get Outlook|נשלח מ|קבל \\S*\\s*Outlook)/i;\nconst out = [];\n$input.all().forEach((item, i) => {\n  const m = item.json;\n  const sender = String(m.from?.value?.[0]?.address || '').trim().toLowerCase();\n  const lead = leads.get(sender);\n  if (!lead) return;\n  const headers = m.headers || {};\n  const autoHeader = String(headers['auto-submitted'] || '').toLowerCase();\n  const subject = String(m.subject || '');\n  const isAuto = (autoHeader && autoHeader !== 'no') || /^(automatic reply|auto[- ]?reply|out of office|השב אוטומטית|מענה אוטומטי|תשובה אוטומטית)/i.test(subject);\n  const lines = String(m.text || '').replace(/\\r/g, '').split('\\n');\n  const cut = lines.findIndex((line) => quoteStart.test(line.trim()));\n  const question = (cut === -1 ? lines : lines.slice(0, cut)).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim().slice(0, 1500);\n  out.push({ json: { messageId: m.id, threadId: m.threadId, leadId: lead.id, leadName: lead.name, subject, question, needsAnswer: !isAuto && question.length > 1 }, pairedItem: { item: i } });\n});\nreturn out;\n"
+        "jsCode": "// Keeps only real replies from known leads and removes the quoted earlier email.\nconst leads = new Map();\nfor (const item of $('Get Active Leads').all()) {\n  const f = item.json.fields || item.json;\n  const email = String(f.Email || '').trim().toLowerCase();\n  if (email && !leads.has(email)) leads.set(email, { id: item.json.id, name: String(f.Name || '').trim(), product: String(f.InterestedProduct || '').trim() });\n}\nconst quoteStart = /^(>|-{2,}\\s*Original Message|On .+wrote:?\\s*$|.*\\bwrote:\\s*$|.*<[^>]+@[^>]+>.*:\\s*$|‫?בתאריך .+|From:\\s|מאת:\\s|_{5,}|-{5,}|Sent from|Get Outlook|נשלח מ|קבל \\S*\\s*Outlook)/i;\nconst out = [];\n$input.all().forEach((item, i) => {\n  const m = item.json;\n  const sender = String(m.from?.value?.[0]?.address || '').trim().toLowerCase();\n  const lead = leads.get(sender);\n  if (!lead) return;\n  const headers = m.headers || {};\n  const autoHeader = String(headers['auto-submitted'] || '').toLowerCase();\n  const subject = String(m.subject || '');\n  const isAuto = (autoHeader && autoHeader !== 'no') || /^(automatic reply|auto[- ]?reply|out of office|השב אוטומטית|מענה אוטומטי|תשובה אוטומטית)/i.test(subject);\n  const lines = String(m.text || '').replace(/\\r/g, '').split('\\n');\n  const cut = lines.findIndex((line) => quoteStart.test(line.trim()));\n  const question = (cut === -1 ? lines : lines.slice(0, cut)).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim().slice(0, 1500);\n  out.push({ json: { messageId: m.id, threadId: m.threadId, leadId: lead.id, leadName: lead.name, product: lead.product, subject, question, needsAnswer: !isAuto && question.length > 1 }, pairedItem: { item: i } });\n});\nreturn out;\n"
       }
     },
     {
@@ -255,7 +256,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://<qdrant-cluster>/collections/erp_knowledge/points/query",
+        "url": "https://f77b8e1b-994e-4b8e-b77c-0570082b8d9b.eu-central-1-0.aws.cloud.qdrant.io/collections/erp_knowledge/points/query",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "qdrantApi",
         "sendBody": true,
@@ -330,7 +331,7 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Plain-text email body; links and markdown are removed.\nconst raw = $json.choices?.[0]?.message?.content?.trim() || '';\nconst fallback = 'שלום,\\nתודה על פנייתך. קיבלנו את הודעתך, ונציג מטעמנו יחזור אליך בהקדם.\\n\\nבברכה,\\nצוות ES Electronics';\nconst body = (raw || fallback).replace(/\\*\\*|__|`/g, '').replace(/(https?:\\/\\/|www\\.)\\S+/gi, '').slice(0, 3000).trim();\nreturn { json: { body } };\n"
+        "jsCode": "// Plain-text email body; links and markdown are removed.\nconst raw = $json.choices?.[0]?.message?.content?.trim() || '';\nconst fallback = 'שלום,\\nתודה על פנייתך. קיבלנו את הודעתך, ונציג מטעמנו יחזור אליך בהקדם.\\n\\nבברכה,\\nצוות ES Electronics';\nconst body = (raw || fallback).replace(/\\*\\*|__|`/g, '').replace(/(https?:\\/\\/|www\\.)\\S+/gi, '').slice(0, 3000).trim();\n// The link is added here, never by the AI, so it always points to the real shop.\nconst product = String($('Prepare Reply').item.json.product || '').trim();\nconst link = product ? '\\n\\nלצפייה במוצר ולהזמנה באתר:\\nhttps://es-electronics-erp.vercel.app/?product=' + encodeURIComponent(product) + '#catalog' : '\\n\\nלקטלוג המלא ולהזמנה באתר:\\nhttps://es-electronics-erp.vercel.app/#catalog';\nreturn { json: { body: body + link } };\n"
       }
     },
     {
@@ -483,7 +484,7 @@
         -300
       ],
       "parameters": {
-        "content": "## WF4b – תשובה חכמה ללידים\nכל 5 דקות: מחפש מיילים שלא נקראו מלידים שקיבלו מייל מהחנות, מסיר את הציטוט של המייל הקודם, ועונה באותה שרשרת לפי מאגר הידע (Qdrant) ורשימת המוצרים (Airtable). תשובות אוטומטיות (Out of office) רק מסומנות כנקראו. בסוף הליד מסומן Replied.",
+        "content": "## WF4b – תשובה חכמה ללידים\nכל 5 דקות: מחפש מיילים שלא נקראו מלידים שקיבלו מייל מהחנות, מסיר את הציטוט של המייל הקודם, ועונה באותה שרשרת לפי מאגר הידע (Qdrant) ורשימת המוצרים (Airtable). תשובות אוטומטיות (Out of office) רק מסומנות כנקראו. בסוף הליד מסומן Replied. עונה גם ללידים שקיבלו תזכורת (Followed Up), ובסוף כל תשובה מצורף קישור למוצר באתר.",
         "height": 220,
         "width": 520
       }
