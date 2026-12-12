@@ -163,3 +163,7 @@
   .adm .adm-side nav > a { display:flex !important; }
   .adm-card { overflow-x:auto; }
 }
+/* The store's stylesheet colors every nav link grey; the admin menu sets its own colors. */
+.adm .adm-side nav > a { color:#c7d5e6; }
+.adm .adm-side nav > a:hover { color:#fff; background:#ffffff0d; }
+.adm .adm-side nav > a.is-current { color:#fff; background:#ffffff14; }
