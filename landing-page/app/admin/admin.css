@@ -167,3 +167,31 @@
 .adm .adm-side nav > a { color:#c7d5e6; }
 .adm .adm-side nav > a:hover { color:#fff; background:#ffffff0d; }
 .adm .adm-side nav > a.is-current { color:#fff; background:#ffffff14; }
+
+/* Products screen */
+.adm-select { border:1px solid var(--adm-line); border-radius:12px; background:#f8fbfe; padding:11px 14px; font:inherit; font-size:14px; color:var(--adm-ink); min-width:180px; }
+.adm-select:focus { outline:0; border-color:#7cc7f5; box-shadow:0 0 0 3px #7cc7f533; }
+.adm-filters-row { margin-top:12px; }
+.adm-product { display:flex; align-items:center; gap:12px; min-width:0; }
+.adm-product img,.adm-product > span { width:44px; height:44px; flex:none; border-radius:10px; object-fit:cover; background:#eef3f8; }
+.adm-products-table td { vertical-align:middle; }
+.adm-status.is-good { color:#24604a; background:#e5f5ee; }
+.adm-stepper { display:flex; align-items:center; gap:6px; flex-wrap:wrap; direction:ltr; justify-content:flex-end; }
+.adm-stepper > button:not(.adm-save):not(.adm-cancel) { width:30px; height:32px; border:1px solid var(--adm-line); border-radius:9px; background:#fff; font-size:16px; cursor:pointer; color:var(--adm-ink); }
+.adm-stepper > button:hover:not(:disabled) { border-color:#a9d2ef; }
+.adm-stepper input { width:56px; height:32px; box-sizing:border-box; text-align:center; border:1px solid var(--adm-line); border-radius:9px; font:inherit; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; }
+.adm-stepper input:focus { outline:0; border-color:#7cc7f5; box-shadow:0 0 0 3px #7cc7f533; }
+.adm-stepper input[aria-invalid="true"] { border-color:#d9473c; }
+.adm-save { height:32px; padding:0 14px; border:0; border-radius:9px; background:var(--adm-blue); color:#fff; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.adm-save:disabled { opacity:.7; cursor:wait; }
+.adm-cancel { border:0; background:none; color:var(--adm-muted); font:inherit; font-size:12px; cursor:pointer; padding:0 4px; }
+.adm-saved { font-size:12px; font-weight:600; }
+.adm-saved.is-ok { color:#24604a; }
+.adm-saved.is-error { color:#a3322b; }
+@media (max-width:760px) {
+  .adm-products-table th:nth-child(2),.adm-products-table td:nth-child(2),.adm-products-table th:nth-child(3),.adm-products-table td:nth-child(3) { display:none; }
+  .adm-select { flex:1 1 100%; }
+  .adm-stepper { flex-wrap:nowrap; }
+  .adm-stepper > button:not(.adm-save):not(.adm-cancel) { width:28px; }
+  .adm-stepper input { width:44px; }
+}

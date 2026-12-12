@@ -129,3 +129,20 @@ export async function loadOrders(): Promise<OrderRow[]> {
     };
   }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
+
+export type ProductRow = { id: string; name: string; category: string; price: number; quantity: number; image: string; description: string };
+
+export async function loadProducts(): Promise<ProductRow[]> {
+  const products = await listRecords("Products");
+  return products.map((record) => ({
+    id: String(record.id ?? ""),
+    name: text(record, "Name"),
+    category: text(record, "Category"),
+    price: num(record, "Price"),
+    quantity: num(record, "StockQuantity"),
+    image: /^https:\/\//.test(text(record, "ImageUrl")) ? text(record, "ImageUrl") : "",
+    description: text(record, "Description"),
+  })).filter((product) => product.id).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export const LOW_STOCK_LIMIT = LOW_STOCK_MAX;

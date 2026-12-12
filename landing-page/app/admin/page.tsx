@@ -34,7 +34,7 @@ export default async function AdminPage() {
           </section>
 
           <section className="adm-card">
-            <div className="adm-card-head"><div><h2>מלאי</h2><p>{count.format(data.stock.inStock)} מתוך {count.format(data.stock.products)} מוצרים במלאי</p></div></div>
+            <div className="adm-card-head"><div><h2>מלאי</h2><p>{count.format(data.stock.inStock)} מתוך {count.format(data.stock.products)} מוצרים במלאי</p></div><a className="adm-more" href="/admin/products">לניהול המלאי ←</a></div>
             {data.stock.out.length + data.stock.low.length === 0 ? <p className="adm-empty">✓ כל המוצרים במלאי תקין</p> : <ul className="adm-stock">
               {data.stock.out.map((item) => <li key={`out-${item.name}`}><span className="adm-status is-critical"><Icon d="M12 8v5m0 3h.01M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0" />אזל</span><div><b>{item.name}</b><small>{item.category}</small></div><em>0</em></li>)}
               {data.stock.low.map((item) => <li key={`low-${item.name}`}><span className="adm-status is-warning"><Icon d="M12 9v4m0 3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18" />נמוך</span><div><b>{item.name}</b><small>{item.category}</small></div><em>{item.quantity}</em></li>)}
