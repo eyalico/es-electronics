@@ -17,7 +17,7 @@ export default async function LeadsPage() {
   return <>
     <header className="adm-head">
       <div><p className="adm-eyebrow">לידים</p><h1>{data ? `${active.length} לידים בתהליך` : "לידים"}</h1>
-        <p className="adm-lead">{!data ? "פניות מהאתר, משלב לשלב" : replied ? `${replied === 1 ? "ליד אחד השיב ומחכה" : `${replied} לידים השיבו ומחכים`} לשיחה ממך.` : stale ? `${stale} לידים מחכים יותר מ־${STALE_DAYS} ימים.` : "אין ליד שמחכה לך כרגע."}</p></div>
+        <p className="adm-lead">{!data ? "פניות מהאתר, משלב לשלב" : summary(stale, replied)}</p></div>
       <div className={`adm-live${data ? "" : " is-down"}`} role="status"><i aria-hidden="true" />{data ? "n8n מחובר · הנתונים עדכניים" : "אין חיבור ל־n8n"}</div>
     </header>
     {data ? <>
@@ -30,4 +30,12 @@ export default async function LeadsPage() {
       <LeadsBoard leads={data.leads} />
     </> : <section className="adm-card adm-error" role="alert"><h2>לא הצלחנו לטעון לידים</h2><p>שרת האוטומציות לא ענה. בדקו שהשרת פעיל ונסו לרענן את הדף.</p></section>}
   </>;
+}
+
+// The AI already answers every reply (WF4b), so a reply is good news, not a job for the manager.
+function summary(stale: number, replied: number): string {
+  const repliedText = replied === 1 ? "ליד אחד ענה למייל, וה-AI כבר השיב לו" : `${replied} לידים ענו למייל, וה-AI כבר השיב להם`;
+  if (stale) return `${stale === 1 ? "ליד אחד מחכה" : `${stale} לידים מחכים`} יותר מ־${STALE_DAYS} ימים בלי מענה.${replied ? ` ${repliedText}.` : ""}`;
+  if (replied) return `${repliedText}.`;
+  return "אין ליד שמחכה כרגע.";
 }

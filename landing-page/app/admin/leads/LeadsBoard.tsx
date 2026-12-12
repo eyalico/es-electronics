@@ -7,7 +7,7 @@ const PIPELINE = [
   { key: "New", label: "חדש", hint: "נקלט מהאתר" },
   { key: "Ready", label: "מוכן לפנייה", hint: "עבר בדיקת כפילויות" },
   { key: "Contacted", label: "נשלח מייל", hint: "AI ניסח ושלח הצעה" },
-  { key: "Replied", label: "השיב", hint: "מחכה לשיחה ממך" },
+  { key: "Replied", label: "השיב", hint: "ענה למייל, וה-AI השיב לו" },
 ];
 const SIDE = [{ key: "Duplicate", label: "כפולים" }, { key: "Missing Data", label: "חסרים פרטים" }];
 const TYPE: Record<string, string> = { Private: "פרטי", Business: "עסקי", B2C: "פרטי", B2B: "עסקי" };
