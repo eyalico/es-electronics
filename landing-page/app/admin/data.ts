@@ -21,7 +21,7 @@ export type LeadItem = { name: string; product: string; status: string; created:
 
 export type Dashboard = {
   sales: { total: number; invoices: number; average: number; days: DayTotal[] };
-  orders: { open: number; paid: number; total: number };
+  orders: { open: number; paid: number; total: number; week: number; prevWeek: number };
   leads: { active: number; fresh: number; total: number; latest: LeadItem[] };
   tasks: { open: number; done: number; total: number };
   stock: { products: number; inStock: number; low: StockItem[]; out: StockItem[] };
@@ -61,6 +61,11 @@ export async function loadDashboard(): Promise<Dashboard> {
     days.push({ date: key, total: Math.round(byDay.get(key) ?? 0) });
   }
 
+  const weekStart = days[CHART_DAYS - 7]?.date ?? today;
+  const prevStart = days[0]?.date ?? today;
+  const orderDay = (record: ErpRecord) => localDay(text(record, "OrderDate"));
+  const ordersWeek = orders.filter((record) => orderDay(record) >= weekStart).length;
+  const ordersPrevWeek = orders.filter((record) => orderDay(record) >= prevStart && orderDay(record) < weekStart).length;
   const openOrders = orders.filter((record) => text(record, "Status") === "Pending Payment").length;
   const activeLeads = leads.filter((record) => !["Duplicate", "Closed", "Lost"].includes(text(record, "Status")));
   const openTasks = tasks.filter((record) => text(record, "Status") !== "Done").length;
@@ -70,7 +75,7 @@ export async function loadDashboard(): Promise<Dashboard> {
 
   return {
     sales: { total: salesTotal, invoices: paidInvoices.length, average: paidInvoices.length ? salesTotal / paidInvoices.length : 0, days },
-    orders: { open: openOrders, paid: orders.length - openOrders, total: orders.length },
+    orders: { open: openOrders, paid: orders.length - openOrders, total: orders.length, week: ordersWeek, prevWeek: ordersPrevWeek },
     leads: {
       active: activeLeads.length,
       fresh: leads.filter((record) => text(record, "Status") === "New").length,
