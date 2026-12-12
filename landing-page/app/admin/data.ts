@@ -1,9 +1,14 @@
 import { listRecords, type ErpRecord } from "../account/data";
 
-// Managers are listed by email in ADMIN_EMAILS (comma separated), so the list stays out of the code.
+// Managers are listed by email in ADMIN_EMAILS, so the list stays out of the code.
+// Commas, semicolons, spaces or new lines all separate emails, and stray quotes are ignored.
+export function adminEmails(): string[] {
+  const raw = process.env.ADMIN_EMAILS ?? process.env.admin_emails ?? "";
+  return raw.split(/[\s,;]+/).map((value) => value.replace(/^["']+|["']+$/g, "").trim().toLowerCase()).filter(Boolean);
+}
+
 export function isAdminEmail(email: string): boolean {
-  const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
-  return admins.includes(email.trim().toLowerCase());
+  return adminEmails().includes(email.trim().toLowerCase());
 }
 
 const text = (record: ErpRecord, key: string) => String(record.fields?.[key] ?? "").trim();

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { signedInEmail } from "../account/data";
-import { isAdminEmail, loadDashboard, type Dashboard } from "./data";
+import { adminEmails, isAdminEmail, loadDashboard, type Dashboard } from "./data";
 import SalesChart from "./SalesChart";
 import "./admin.css";
 
@@ -17,7 +17,7 @@ const LEAD_STATUS: Record<string, string> = { New: "חדש", Ready: "מוכן ל
 export default async function AdminPage() {
   const email = await signedInEmail();
   if (!email) return <Gate title="כניסה לניהול" text="הכניסה מיועדת למנהלי ES Electronics. התחברו עם חשבון Google המורשה." action={<a className="adm-button" href="/api/auth/google?next=/admin">כניסה עם Google</a>} />;
-  if (!isAdminEmail(email)) return <Gate title="אין הרשאת ניהול" text={`החשבון ${email} אינו ברשימת המנהלים. אפשר להתחבר עם חשבון אחר.`} action={<a className="adm-button" href="/api/auth/google?next=/admin">החלפת חשבון</a>} />;
+  if (!isAdminEmail(email)) return <Gate title="אין הרשאת ניהול" text={adminEmails().length === 0 ? `רשימת המנהלים (ADMIN_EMAILS) לא מוגדרת בשרת, ולכן אף חשבון עוד לא יכול להיכנס. החשבון המחובר: ${email}.` : `החשבון ${email} אינו ברשימת המנהלים. אפשר להתחבר עם חשבון אחר.`} action={<a className="adm-button" href="/api/auth/google?next=/admin">החלפת חשבון</a>} />;
 
   let data: Dashboard | null = null;
   try { data = await loadDashboard(); } catch { data = null; }
