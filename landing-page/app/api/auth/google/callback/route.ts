@@ -47,9 +47,11 @@ export async function GET(request: Request) {
     // is a demo-site session marker, not a complete production auth system.
     const payload = Buffer.from(JSON.stringify({ sub: profile.sub, email: profile.email, name: profile.name ?? "", picture: profile.picture ?? "" })).toString("base64url");
     const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
-    const response = NextResponse.redirect(new URL("/", request.url));
+    const next = cookieStore.get("google_oauth_next")?.value;
+    const response = NextResponse.redirect(new URL(next === "/admin" || next === "/account" ? next : "/", request.url));
     response.cookies.set("google_session", `${payload}.${signature}`, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 8, path: "/" });
     response.cookies.delete("google_oauth_state");
+    response.cookies.delete("google_oauth_next");
     return response;
   } catch {
     return redirectWithError(request, "אירעה שגיאה בתקשורת עם Google. נסו שוב.");

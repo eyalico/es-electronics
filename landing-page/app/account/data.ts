@@ -26,7 +26,7 @@ export async function listRecords(table: string): Promise<ErpRecord[]> {
   if (!endpoint) throw new Error("שירות הנתונים אינו מוגדר");
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" },
     body: JSON.stringify({ action: "list", table }),
     cache: "no-store",
   });
