@@ -11,6 +11,9 @@ const CATEGORY: Record<string, string> = {
   "Coffee Appliances": "קפה", "Home Appliances": "מוצרי בית", "Garment Care": "טיפול בבגדים",
 };
 type StockFilter = "all" | "ok" | "low" | "out";
+// A full shelf for the bar under each quantity: 20 units or more.
+const FULL_SHELF = 20;
+const URGENCY = { out: 0, low: 1, ok: 2 } as const;
 
 export default function ProductsTable({ products, lowLimit }: { products: ProductRow[]; lowLimit: number }) {
   const [rows, setRows] = useState(products);
@@ -25,13 +28,24 @@ export default function ProductsTable({ products, lowLimit }: { products: Produc
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return rows.filter((row) => (category === "all" || row.category === category) && (stock === "all" || level(row.quantity) === stock)
-      && words.every((word) => `${row.name} ${row.category} ${CATEGORY[row.category] ?? ""}`.toLowerCase().includes(word)));
+      && words.every((word) => `${row.name} ${row.category} ${CATEGORY[row.category] ?? ""}`.toLowerCase().includes(word)))
+      .sort((a, b) => URGENCY[level(a.quantity)] - URGENCY[level(b.quantity)] || a.name.localeCompare(b.name));
   }, [rows, query, category, stock]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = shown.reduce((sum, row) => sum + row.price * row.quantity, 0);
   const units = shown.reduce((sum, row) => sum + row.quantity, 0);
 
-  return <section className="adm-card">
+  const totalValue = rows.reduce((sum, row) => sum + row.price * row.quantity, 0);
+  const totalUnits = rows.reduce((sum, row) => sum + row.quantity, 0);
+
+  return <>
+  <section className="adm-stats" aria-label="סיכום מלאי">
+    <div className="adm-stat is-main"><span>שווי המלאי</span><b>{money.format(totalValue)}</b><small>לפי מחיר המכירה</small></div>
+    <div className="adm-stat"><span>יחידות במלאי</span><b>{totalUnits.toLocaleString("he-IL")}</b><small>ב־{counts.all - counts.out} מוצרים</small></div>
+    <button type="button" className={`adm-stat${counts.low ? " is-warn" : ""}`} onClick={() => setStockFilter("low")}><span>מלאי נמוך</span><b>{counts.low}</b><small>{lowLimit} יחידות או פחות</small></button>
+    <button type="button" className={`adm-stat${counts.out ? " is-alert" : ""}`} onClick={() => setStockFilter("out")}><span>אזלו</span><b>{counts.out}</b><small>{counts.out ? "להצגת המוצרים ←" : "אין מוצר שאזל"}</small></button>
+  </section>
+  <section className="adm-card">
     <div className="adm-toolbar">
       <label className="adm-search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="חיפוש מוצר" aria-label="חיפוש מוצרים" /></label>
@@ -47,10 +61,11 @@ export default function ProductsTable({ products, lowLimit }: { products: Produc
     <p className="adm-summary" aria-live="polite">{shown.length} מוצרים · {units.toLocaleString("he-IL")} יחידות במלאי · שווי מלאי {money.format(value)}</p>
 
     {shown.length === 0 ? <p className="adm-empty">לא נמצאו מוצרים שמתאימים לחיפוש.</p> : <table className="adm-table adm-products-table">
-      <thead><tr><th>מוצר</th><th>קטגוריה</th><th className="adm-num">מחיר</th><th>מצב</th><th>כמות במלאי</th></tr></thead>
+      <thead><tr><th>מוצר</th><th>קטגוריה</th><th className="adm-num">מחיר</th><th>מצב המלאי</th><th>עדכון כמות</th></tr></thead>
       <tbody>{shown.map((row) => <ProductLine key={row.id} row={row} state={level(row.quantity)} onSaved={(quantity) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, quantity } : item))} />)}</tbody>
     </table>}
-  </section>;
+  </section>
+  </>;
 }
 
 function ProductLine({ row, state, onSaved }: { row: ProductRow; state: "ok" | "low" | "out"; onSaved: (quantity: number) => void }) {
@@ -69,11 +84,11 @@ function ProductLine({ row, state, onSaved }: { row: ProductRow; state: "ok" | "
   });
   const step = (delta: number) => { setMessage(null); setDraft(String(Math.max(0, Math.min(9999, (valid ? parsed : row.quantity) + delta)))); };
 
-  return <tr>
+  return <tr className={`adm-prow is-${state}`}>
     <td><div className="adm-product">{row.image ? <img src={row.image} alt="" loading="lazy" /> : <span aria-hidden="true" />}<b className="adm-cell-main" title={row.name}>{row.name}</b></div></td>
     <td>{CATEGORY[row.category] ?? row.category}</td>
     <td className="adm-num">{money.format(row.price)}</td>
-    <td>{state === "out" ? <span className="adm-status is-critical">אזל</span> : state === "low" ? <span className="adm-status is-warning">נמוך</span> : <span className="adm-status is-good">תקין</span>}</td>
+    <td><div className={`adm-level is-${state}`}><span>{state === "out" ? "אזל" : state === "low" ? `נשארו ${row.quantity}` : `${row.quantity} יחידות`}</span><i aria-hidden="true"><em style={{ width: `${Math.min(100, (row.quantity / FULL_SHELF) * 100)}%` }} /></i></div></td>
     <td>
       <div className="adm-stepper">
         <button type="button" onClick={() => step(-1)} disabled={pending} aria-label={`הפחתת יחידה מ${row.name}`}>−</button>

@@ -331,3 +331,21 @@
   .adm-steps li + li::before { display:none; }
   .adm-who > span { display:none; }
 }
+
+/* Products screen: stock at a glance, urgent rows first. */
+button.adm-stat { font:inherit; color:inherit; text-align:right; cursor:pointer; transition:border-color .15s, transform .15s; }
+button.adm-stat:hover { border-color:#b9cde0; transform:translateY(-2px); }
+.adm-stat.is-warn { border-color:#f3dfb4; box-shadow:inset -4px 0 0 #e9a23b; }
+.adm-stat.is-warn b,.adm-stat.is-warn small { color:#8a5a00; }
+.adm-prow.is-out td:first-child { box-shadow:inset -3px 0 0 #e4573d; }
+.adm-prow.is-low td:first-child { box-shadow:inset -3px 0 0 #e9a23b; }
+.adm-prow:hover td { background:#f8fbfe; }
+.adm-level { display:grid; gap:6px; min-width:110px; }
+.adm-level span { font-size:12.5px; font-weight:600; }
+.adm-level i { display:block; height:6px; border-radius:99px; background:#eef3f8; overflow:hidden; }
+.adm-level em { display:block; height:100%; border-radius:99px; background:#2f9e6e; }
+.adm-level.is-low span { color:#8a5a00; } .adm-level.is-low em { background:#e9a23b; }
+.adm-level.is-out span { color:#b8381f; }
+.adm-product img { transition:transform .2s; }
+.adm-prow:hover .adm-product img { transform:scale(1.06); }
+.adm-prow.is-out .adm-product img { filter:grayscale(1); opacity:.7; }
