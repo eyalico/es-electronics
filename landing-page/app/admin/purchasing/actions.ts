@@ -5,8 +5,9 @@ import { isAdminEmail } from "../data";
 
 type Result = { ok: true; status: string; expectedDate?: string } | { ok: false; error: string };
 
-// The only moves a manager can make. "Sent" makes Airtable add the ordered quantities to stock.
-const NEXT: Record<string, string[]> = { Draft: ["Approved", "Cancelled"], Approved: ["Sent", "Cancelled"] };
+// A waiting order (draft, or approved before this screen was simplified) is either sent or cancelled.
+// "Sent" makes Airtable add the ordered quantities to stock.
+const WAITING = ["Draft", "Approved"];
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
 
 async function managerEmail(): Promise<string | null> {
@@ -23,10 +24,10 @@ export async function setPurchaseStatus(orderId: string, next: string): Promise<
     const order = orders.find((record) => record.id === orderId);
     if (!order) return { ok: false, error: "ההזמנה לא נמצאה." };
     const current = String(order.fields?.Status ?? "Draft");
-    if (!(NEXT[current] ?? []).includes(next)) return { ok: false, error: "ההזמנה כבר עודכנה. רעננו את הדף." };
+    if (!WAITING.includes(current) || !["Sent", "Cancelled"].includes(next)) return { ok: false, error: "ההזמנה כבר עודכנה. רעננו את הדף." };
     const payload: Record<string, unknown> = { Status: next };
-    if (next === "Approved") payload.ApprovedBy = email;
     if (next === "Sent") {
+      payload.ApprovedBy = email;
       // The supplier's lead time sets the expected date, so late orders are flagged.
       const supplierId = Array.isArray(order.fields?.Supplier) ? String(order.fields.Supplier[0]) : "";
       const days = Number(suppliers.find((record) => record.id === supplierId)?.fields?.["Lead Time (days)"] ?? 0) || 7;
@@ -42,7 +43,7 @@ export async function setPurchaseStatus(orderId: string, next: string): Promise<
   }
 }
 
-// Quantities can change only while the order is still a draft.
+// Quantities can change only while the order still waits for approval.
 export async function setLineQuantity(lineId: string, quantity: number): Promise<{ ok: true; quantity: number } | { ok: false; error: string }> {
   if (!(await managerEmail())) return { ok: false, error: "אין הרשאה לעדכן הזמנות רכש." };
   if (!/^rec[A-Za-z0-9]{14}$/.test(lineId)) return { ok: false, error: "השורה לא נמצאה." };
@@ -50,7 +51,7 @@ export async function setLineQuantity(lineId: string, quantity: number): Promise
   try {
     const line = (await listRecords("Purchase Order Lines")).find((record) => record.id === lineId);
     const status = line?.fields?.POStatus;
-    if (!line || String(Array.isArray(status) ? status[0] : status) !== "Draft") return { ok: false, error: "אפשר לשנות כמות רק בטיוטה." };
+    if (!line || !WAITING.includes(String(Array.isArray(status) ? status[0] : status))) return { ok: false, error: "אפשר לשנות כמות רק לפני האישור." };
     const saved = await updateRecord("Purchase Order Lines", lineId, { Quantity: quantity });
     return { ok: true, quantity: Number(saved.fields?.Quantity ?? quantity) };
   } catch {
