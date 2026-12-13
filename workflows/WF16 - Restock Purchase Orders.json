@@ -1,0 +1,528 @@
+{
+  "id": "wf16RestockTask1",
+  "name": "WF16 - Restock Purchase Orders",
+  "description": null,
+  "active": true,
+  "nodes": [
+    {
+      "id": "99ae7576-58ad-49f3-a97e-9a54ea7a8a4e",
+      "name": "Start Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "47017a5a-e8f8-4a74-b442-6d886c335861",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9ed07e3b-8f81-4638-8d56-0af37eb1a6c4",
+      "name": "Get Products",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl7KRXIpx68wbr38",
+          "cachedResultName": "Products"
+        },
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Name",
+            "StockQuantity"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3066dee9-d604-4632-b6b1-c04234ce3bd0",
+      "name": "Get Order Lines",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblcentII6hDBlTZ0",
+          "cachedResultName": "Purchase Order Lines"
+        },
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Product",
+            "POStatus"
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "b9667385-e63c-4dc4-9caa-d5676fedd30e",
+      "name": "Get Supplier Prices",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true,
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblBYreBWtaDhWPm6",
+          "cachedResultName": "Suppliers Products"
+        },
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Product",
+            "Supplier",
+            "Purchase Price",
+            "Preferred"
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "70740bd1-7831-48f8-8af6-ac78ad9c779d",
+      "name": "Get Restock Tasks",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblbtAjZTgcFq79X9",
+          "cachedResultName": "Tasks"
+        },
+        "filterByFormula": "LEFT({Title}, 13)='הזמנת מלאי — '",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Title",
+            "Status"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ddf2ee0a-d78c-4c07-bfce-3f46c01b948a",
+      "name": "Plan Orders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Low stock is 4 units or fewer, the same line the admin center uses.\n// Each low product is ordered back up to 10 units, from its preferred supplier at the supplier's price.\nconst LOW = 4, REORDER_TO = 10;\nconst PREFIX = 'הזמנת מלאי — ';\nconst rows = (node) => $(node).all().filter((item) => item.json.id).map((item) => ({ id: item.json.id, f: item.json.fields || item.json }));\nconst first = (value) => Array.isArray(value) ? String(value[0] ?? '') : String(value ?? '');\n\nconst products = new Map(rows('Get Products').map(({ id, f }) => [id, { name: String(f.Name || '').trim(), stock: Number(f.StockQuantity) || 0 }]));\n\n// Products already waiting on a draft or approved order are not ordered again.\nconst covered = new Set();\nfor (const { f } of rows('Get Order Lines')) if (['Draft', 'Approved'].includes(first(f.POStatus))) covered.add(first(f.Product));\n\n// Preferred supplier first; without one, the cheapest supplier.\nconst offer = new Map();\nfor (const { f } of rows('Get Supplier Prices')) {\n  const product = first(f.Product), supplier = first(f.Supplier), price = Number(f['Purchase Price']) || 0;\n  if (!product || !supplier) continue;\n  const preferred = first(f.Preferred) === 'checked';\n  const current = offer.get(product);\n  if (!current || (preferred && !current.preferred) || (preferred === current.preferred && price < current.price)) offer.set(product, { supplier, price, preferred });\n}\n\nconst bySupplier = new Map();\nfor (const [id, product] of products) {\n  if (product.stock > LOW || covered.has(id) || !offer.has(id)) continue;\n  const { supplier, price } = offer.get(id);\n  if (!bySupplier.has(supplier)) bySupplier.set(supplier, []);\n  bySupplier.get(supplier).push({ product: id, name: product.name, quantity: Math.max(REORDER_TO - product.stock, 1), unitCost: price });\n  covered.add(id);\n}\n\nconst out = [];\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });\nconst code = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nfor (const [supplier, lines] of bySupplier) out.push({ json: { action: 'order', supplier, lines, poNumber: 'PO-' + code(), today } });\n\n// Restock tasks from before purchase orders: close one once its product is covered or back above the line.\nconst nameToId = new Map([...products].map(([id, p]) => [p.name, id]));\nfor (const { id, f } of rows('Get Restock Tasks')) {\n  const title = String(f.Title || '');\n  if (!title.startsWith(PREFIX) || f.Status === 'Done') continue;\n  const productId = nameToId.get(title.slice(PREFIX.length).trim());\n  if (!productId || covered.has(productId) || products.get(productId).stock > LOW) out.push({ json: { action: 'close', id } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "82fc2d8b-20b6-4574-a929-f7902bd77988",
+      "name": "Order Or Close?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "50a98114-383a-4e32-acb0-38fa1cdfd0d9",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "order",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2141b184-659d-4a12-8dc4-041a720e247a",
+      "name": "Create Draft Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/appERXY5CyzTMHDCO/tblmsW0FceqCFc7PE",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: { PONumber: $json.poNumber, Supplier: [$json.supplier], Status: 'Draft', OrderDate: $json.today, CreatedBy: 'Auto (WF16)' } }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "cb2456fb-60ef-4fe3-a2ba-accc8b6a4d23",
+      "name": "Build Order Lines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One Airtable call takes at most 10 records, so long orders are split.\nconst out = [];\n$input.all().forEach((item, index) => {\n  const plan = $('Order Or Close?').all()[index].json;\n  const orderId = item.json.id;\n  const records = plan.lines.map((line, n) => ({ fields: { LineID: plan.poNumber + '-' + (n + 1), Quantity: line.quantity, UnitCost: line.unitCost, PurchaseOrder: [orderId], Product: [line.product] } }));\n  for (let start = 0; start < records.length; start += 10) out.push({ json: { records: records.slice(start, start + 10) }, pairedItem: { item: index } });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "c92aead1-f132-4553-a70f-f55e3add1c56",
+      "name": "Create Order Lines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        0
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/appERXY5CyzTMHDCO/tblcentII6hDBlTZ0",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: $json.records }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "983e5f18-df84-4692-9017-22b0ab015be3",
+      "name": "Close Restock Task",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        220
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "appERXY5CyzTMHDCO",
+          "cachedResultName": "ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblbtAjZTgcFq79X9",
+          "cachedResultName": "Tasks"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $json.id }}",
+            "Status": "Done"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false,
+          "updateAllMatches": false
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "41tfLLD8mSp5xtFh",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "b6367c19-435e-4972-ab9e-592a464df4d8",
+      "name": "Note - WF16",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -280
+      ],
+      "parameters": {
+        "content": "## WF16 – טיוטות הזמנת רכש\nכל שעה: מוצר שהמלאי שלו 4 יחידות או פחות, ואין לו כבר הזמנה בטיוטה או מאושרת, נכנס לטיוטת הזמנת רכש. מוצרים של אותו ספק מועדף נכנסים לאותה הזמנה, בכמות שמשלימה ל־10 יחידות ובמחיר הקנייה של הספק.\nהמנהל מאשר ושולח במסך \"רכש\". משימות \"הזמנת מלאי\" ישנות נסגרות לבד.",
+        "height": 220,
+        "width": 520
+      }
+    }
+  ],
+  "connections": {
+    "Start Manually": {
+      "main": [
+        [
+          {
+            "node": "Get Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Get Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Products": {
+      "main": [
+        [
+          {
+            "node": "Get Order Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Order Lines": {
+      "main": [
+        [
+          {
+            "node": "Get Supplier Prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Supplier Prices": {
+      "main": [
+        [
+          {
+            "node": "Get Restock Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Restock Tasks": {
+      "main": [
+        [
+          {
+            "node": "Plan Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Orders": {
+      "main": [
+        [
+          {
+            "node": "Order Or Close?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Or Close?": {
+      "main": [
+        [
+          {
+            "node": "Create Draft Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close Restock Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Draft Order": {
+      "main": [
+        [
+          {
+            "node": "Build Order Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Order Lines": {
+      "main": [
+        [
+          {
+            "node": "Create Order Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  },
+  "nodeGroups": [],
+  "sourceWorkflowId": null,
+  "tags": []
+}
